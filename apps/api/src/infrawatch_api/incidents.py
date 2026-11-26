@@ -136,9 +136,10 @@ class FiredAlert(BaseModel):
     """An alert and the metric points frozen when it first fired."""
 
     rule: str
+    kind: str
     metric: str
     comparator: str
-    threshold: float
+    threshold: float | None  # None for an anomaly rule, which has no set threshold
     breach_started_at: datetime
     last_fired_at: datetime
     fire_count: int
@@ -146,8 +147,9 @@ class FiredAlert(BaseModel):
 
 
 FIRED_ALERT = (
-    "SELECT a.id, r.name AS rule, a.metric, r.comparator, r.threshold, a.breach_started_at, "
-    "a.last_fired_at, a.fire_count, a.snapshot FROM alerts a JOIN alert_rules r ON r.id = a.rule_id"
+    "SELECT a.id, r.name AS rule, r.kind, a.metric, r.comparator, r.threshold, "
+    "a.breach_started_at, a.last_fired_at, a.fire_count, a.snapshot FROM alerts a "
+    "JOIN alert_rules r ON r.id = a.rule_id"
 )
 
 

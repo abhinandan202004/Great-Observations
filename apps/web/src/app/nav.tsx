@@ -14,6 +14,7 @@ const LINKS = [
   ["/login", "Sign in"],
   ["/admin/access-requests", "Access requests"],
   ["/admin/sla", "SLA policy"],
+  ["/admin/alert-rules", "Alert rules"],
 ] as const;
 
 /** The primary links; the one for the current page, or the section it is in, is marked. */

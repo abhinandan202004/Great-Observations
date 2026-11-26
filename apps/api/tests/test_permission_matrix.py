@@ -17,6 +17,9 @@ GATED = {
     ("GET", "/services/{service}/metrics"): Capability.VIEW_TELEMETRY,
     ("GET", "/services/{service}/changes"): Capability.VIEW_TELEMETRY,
     ("GET", "/services/{service}/metrics/{metric}"): Capability.VIEW_TELEMETRY,
+    ("GET", "/services/{service}/dashboard"): Capability.VIEW_TELEMETRY,
+    ("GET", "/dashboard-layout"): Capability.VIEW_TELEMETRY,
+    ("PUT", "/dashboard-layout"): Capability.VIEW_TELEMETRY,
     ("GET", "/logs"): Capability.VIEW_INCIDENT_DETAIL,
     ("GET", "/access-requests"): Capability.MANAGE_USERS_TEAMS_RULES,
     ("POST", "/access-requests/{request_id}/approve"): Capability.MANAGE_USERS_TEAMS_RULES,
@@ -34,6 +37,11 @@ GATED = {
     ("POST", "/drafts/{alert_id}/dismiss"): Capability.RAISE_INCIDENT,
     ("GET", "/alert-rules"): Capability.VIEW_TELEMETRY,
     ("PUT", "/alert-rules/{rule_id}"): Capability.MANAGE_USERS_TEAMS_RULES,
+    ("GET", "/alerting-settings"): Capability.VIEW_TELEMETRY,
+    ("PUT", "/alerting-settings"): Capability.MANAGE_USERS_TEAMS_RULES,
+    ("GET", "/threshold-proposals"): Capability.MANAGE_USERS_TEAMS_RULES,
+    ("POST", "/alert-rules/{rule_id}/proposals"): Capability.MANAGE_USERS_TEAMS_RULES,
+    ("POST", "/threshold-proposals/{proposal_id}/{decision}"): Capability.MANAGE_USERS_TEAMS_RULES,
     ("GET", "/oncall"): Capability.VIEW_INCIDENT_DETAIL,
     ("GET", "/incidents/{incident_id}/attachments"): Capability.VIEW_INCIDENT_DETAIL,
     ("GET", "/attachments/{attachment_id}/file"): Capability.VIEW_INCIDENT_DETAIL,
@@ -84,6 +92,8 @@ def _path(template: str) -> str:
         .replace("{rule_id}", "5f0c3a7e-1b2d-4c5e-9f00-0123456789ab")
         .replace("{attachment_id}", "5f0c3a7e-1b2d-4c5e-9f00-0123456789ab")
         .replace("{version}", "1")
+        .replace("{proposal_id}", "5f0c3a7e-1b2d-4c5e-9f00-0123456789ab")
+        .replace("{decision}", "approve")
     )
 
 
