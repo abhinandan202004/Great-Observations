@@ -59,6 +59,7 @@ describe("Incident", () => {
         alerts: [
           {
             rule: "Checkout error rate high",
+            kind: "threshold",
             metric: "error_rate_percent",
             comparator: "above",
             threshold: 15,

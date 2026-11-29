@@ -33,9 +33,10 @@ class DemoRule(NamedTuple):
     service: str
     metric: str
     comparator: str
-    threshold: float
+    threshold: float | None
     duration_seconds: int
     severity: str
+    kind: str = "threshold"
 
 
 PAYMENTS = "Payments Platform"
@@ -78,6 +79,17 @@ RULES = (
     DemoRule("Checkout error rate high", "checkout", "error_rate_percent", "above", 15, 60, "P2"),
     DemoRule("Checkout latency high", "checkout", "latency_p95_ms", "above", 500, 60, "P3"),
     DemoRule("Demo host CPU saturated", "demo-host", "cpu_percent", "above", 90, 120, "P3"),
+    # No threshold: it learns checkout's normal latency and flags a sustained departure above it.
+    DemoRule(
+        "Checkout latency anomalous",
+        "checkout",
+        "latency_p95_ms",
+        "above",
+        None,
+        0,
+        "P3",
+        "anomaly",
+    ),
 )
 
 
@@ -133,8 +145,9 @@ async def seed(database_url: str) -> None:
         await conn.execute(
             text(
                 "INSERT INTO alert_rules "
-                "(name, service_id, metric, comparator, threshold, duration_seconds, severity) "
-                "SELECT :name, id, :metric, :comparator, :threshold, :duration_seconds, :severity "
+                "(name, service_id, metric, comparator, threshold, duration_seconds, severity, "
+                "kind) SELECT :name, id, :metric, :comparator, :threshold, :duration_seconds, "
+                ":severity, :kind "
                 "FROM services WHERE name = :service ON CONFLICT (name) DO NOTHING"
             ),
             [r._asdict() for r in RULES],

@@ -4,6 +4,7 @@ import { type Draft, describe } from "./drafts";
 const draft: Draft = {
   id: "d1",
   rule: "Checkout error rate high",
+  kind: "threshold",
   service: "checkout",
   metric: "error_rate_percent",
   comparator: "above",
@@ -23,5 +24,16 @@ group("describe", () => {
     expect(text).toContain("latest 42");
     expect(text).toContain('"Checkout error rate high" fired once');
     expect(describe({ ...draft, fire_count: 3 }, "checkout")).toContain("fired 3 times");
+  });
+
+  it("describes an anomaly by its usual range, not a threshold", () => {
+    const anomaly = { ...draft, kind: "anomaly" as const, threshold: null };
+
+    expect(describe(anomaly, "checkout")).toContain(
+      "error_rate_percent on checkout rose well above its usual range from",
+    );
+    expect(describe({ ...anomaly, comparator: "either" }, "checkout")).toContain(
+      "moved well outside its usual range",
+    );
   });
 });

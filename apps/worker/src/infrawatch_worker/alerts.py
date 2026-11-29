@@ -1,48 +1,116 @@
-"""Alert evaluation: every enabled rule against its recent samples, repeats folded into one."""
+"""Alert evaluation: every enabled rule against its recent samples, repeats folded into one.
+
+Threshold rules compare against a set value; anomaly rules against the metric's own recent past.
+While an Admin has automatic anomalies on, every reporting metric that no anomaly rule watches is
+judged too, and its first firing creates an "Auto anomaly" rule (P4) that the Admin can then edit.
+"""
 
 import json
+from collections.abc import Sequence
 from datetime import datetime, timedelta
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy import Row, text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from infrawatch_core.alerting import Comparator, Rule, firing_since
+from infrawatch_core.anomaly import BASELINE, Direction, anomalous_since
 from infrawatch_worker.events import publish
 
 STALE = timedelta(seconds=60)  # no sample for this long means the data stopped
 CONTEXT = timedelta(minutes=10)  # extra history kept in the snapshot, before the breach
+# Anomaly rules read a baseline before each point of the run, so a run can be tracked this long.
+HISTORY = 2 * BASELINE
+AUTO_SEVERITY = "P4"
+
+Samples = list[tuple[datetime, float]]
 
 
 async def evaluate(conn: AsyncConnection, now: datetime) -> int:
     """Evaluate every enabled rule once; return how many drafts were created."""
     created = 0
-    rules = await conn.execute(text("SELECT * FROM alert_rules WHERE enabled ORDER BY name"))
+    auto = (await conn.execute(text("SELECT auto_anomaly FROM alerting_settings"))).scalar_one()
+    rules = await conn.execute(
+        text("SELECT * FROM alert_rules WHERE enabled AND (NOT auto OR :auto) ORDER BY name"),
+        {"auto": auto},
+    )
     for rule in rules.all():
-        duration = timedelta(seconds=rule.duration_seconds)
-        samples = [
-            (row.time, row.value)
-            for row in await conn.execute(
+        if rule.kind == "anomaly":
+            samples = await _samples(conn, rule.service_id, rule.metric, now - HISTORY)
+            start = anomalous_since(Direction(rule.comparator), samples, now, STALE)
+            # Only the run and the minutes before it: the baseline itself is not the story.
+            snapshot = [s for s in samples if start is not None and s[0] >= start - CONTEXT]
+        else:
+            duration = timedelta(seconds=rule.duration_seconds)
+            samples = await _samples(conn, rule.service_id, rule.metric, now - duration - CONTEXT)
+            check = Rule(Comparator(rule.comparator), rule.threshold, duration)
+            start, snapshot = firing_since(check, samples, now, STALE), samples
+        if start is not None:
+            created += await _fire(conn, rule, start, snapshot)
+    if auto:
+        created += await _watch_unruled(conn, now)
+    return created
+
+
+async def _samples(conn: AsyncConnection, service: UUID, metric: str, since: datetime) -> Samples:
+    rows = await conn.execute(
+        text(
+            "SELECT time, value FROM metric_samples WHERE service_id = :service "
+            "AND metric = :metric AND time > :since ORDER BY time"
+        ),
+        {"service": service, "metric": metric, "since": since},
+    )
+    return [(row.time, row.value) for row in rows]
+
+
+async def _watch_unruled(conn: AsyncConnection, now: datetime) -> int:
+    """Judge every reporting metric no anomaly rule watches; a firing creates its auto rule."""
+    created = 0
+    # A disabled anomaly rule counts as watched: that is how an Admin silences one metric.
+    unruled = await conn.execute(
+        text(
+            "SELECT DISTINCT m.service_id, s.name AS service, m.metric FROM metric_samples m "
+            "JOIN services s ON s.id = m.service_id WHERE m.time > :since AND NOT EXISTS "
+            "(SELECT 1 FROM alert_rules r WHERE r.kind = 'anomaly' "
+            "AND r.service_id = m.service_id AND r.metric = m.metric) ORDER BY 2, 3"
+        ),
+        {"since": now - STALE},
+    )
+    # shortcut: one query per unruled metric each pass; fine for tens of metrics, batch if hundreds.
+    for metric in unruled.all():
+        samples = await _samples(conn, metric.service_id, metric.metric, now - HISTORY)
+        start = anomalous_since(Direction.EITHER, samples, now, STALE)
+        if start is None:
+            continue
+        rule = (
+            await conn.execute(
                 text(
-                    "SELECT time, value FROM metric_samples WHERE service_id = :service "
-                    "AND metric = :metric AND time > :since ORDER BY time"
+                    "INSERT INTO alert_rules (name, service_id, metric, comparator, "
+                    "duration_seconds, severity, kind, auto) VALUES (:name, :service_id, "
+                    ":metric, 'either', 0, :severity, 'anomaly', true) "
+                    "ON CONFLICT DO NOTHING RETURNING *"
                 ),
                 {
-                    "service": rule.service_id,
-                    "metric": rule.metric,
-                    "since": now - duration - CONTEXT,
+                    "name": f"Auto anomaly: {metric.service} {metric.metric}",
+                    "service_id": metric.service_id,
+                    "metric": metric.metric,
+                    "severity": AUTO_SEVERITY,
                 },
             )
-        ]
-        check = Rule(Comparator(rule.comparator), rule.threshold, duration)
-        start = firing_since(check, samples, now, STALE)
-        if start is not None:
-            created += await _fire(conn, rule, start, samples)
+        ).first()
+        if rule is not None:
+            created += await _fire(
+                conn, rule, start, [s for s in samples if s[0] >= start - CONTEXT]
+            )
     return created
 
 
 async def _fire(
-    conn: AsyncConnection, rule: Row[Any], start: datetime, samples: list[tuple[datetime, float]]
+    conn: AsyncConnection,
+    rule: Row[Any],
+    start: datetime,
+    samples: Sequence[tuple[datetime, float]],
 ) -> int:
     newest = samples[-1][0]
     # The open alert for this rule: a draft, or one raised into an incident that is not closed.
