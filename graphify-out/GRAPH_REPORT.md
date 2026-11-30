@@ -1,17 +1,17 @@
-# Graph Report - Great-Observations  (2026-11-30)
+# Graph Report - Great-Observations  (2026-12-01)
 
 ## Corpus Check
-- 201 files · ~79,660 words
+- 206 files · ~83,499 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 20 file(s) not represented in the graph (top: (none) 9, .typed 5, .css 2)
 
 ## Summary
-- 1712 nodes · 3684 edges · 127 communities (81 shown, 46 thin omitted)
-- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 215 edges (avg confidence: 0.91)
+- 1798 nodes · 3887 edges · 140 communities (90 shown, 50 thin omitted)
+- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 219 edges (avg confidence: 0.91)
 - Token cost: 222,340 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e2f9e76d`
+- Built from commit: `c4c8b4ec`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -53,11 +53,11 @@
 - Risks and Mitigations
 - Agent Package
 - Demo App Package
-- alerting.py
+- alerts.py
 - Workspace Root
 - init-infrawatch.sh
 - infrawatch_api/telemetry.py
-- anomalous_since
+- otlp.py
 - jobs
 - test_ingest_auth.py
 - sqlalchemy
@@ -71,6 +71,7 @@
 - alert-rules/page.tsx
 - incident.tsx
 - InfraWatch web application (Next.js)
+- publish
 - check-audit.sh
 - vitest
 - infrawatch_api/oncall.py
@@ -84,6 +85,7 @@
 - Gate G3 Incident lifecycle (9 checks)
 - environment
 - ADR 0008: Job queue and transactional outbox in PostgreSQL
+- test_otlp.py
 - infrawatch-api FastAPI service
 - incidents.py
 - ADR 0009: WebSockets for real-time updates
@@ -95,11 +97,13 @@
 - dependencies
 - eslint.config.mjs
 - check-notifications.sh
+- test_live.py
 - next
 - postJson
 - check-escalation.sh
 - check-alerts.sh
-- collections_abc
+- infrawatch_api/main.py
+- mail.py
 - collections_abc
 - getJson
 - package.json
@@ -108,19 +112,29 @@
 - check-attachments.sh
 - vitest.config.mts
 - check-live.py
+- pytest
+- json
 - runbook.tsx
 - migrate
+- seed.py
 - check-runbooks.sh
 - auth.py
+- search_logs
+- runbook_approved
+- check-otlp.sh
 - live.ts
-- sqlalchemy_ext_asyncio
-- record
+- env.py
+- status_error
+- HealthHandler
+- infrawatch_worker/__main__.py
+- drafts.py
+- StopReadingsError
 - runbooks.py
 
 ## God Nodes (most connected - your core abstractions)
 1. `record()` - 35 edges
 2. `getJson()` - 33 edges
-3. `Capability` - 28 edges
+3. `Capability` - 27 edges
 4. `postJson()` - 27 edges
 5. `current_user_id()` - 25 edges
 6. `react` - 25 edges
@@ -152,7 +166,7 @@
 - **Four-stage flow across all specification documents** — readme_four_stage_flow, context_four_stage_flow, docs_specification_overview [INFERRED 0.85]
 - **Three-phase delivery roadmap P1/P2/P3** — readme_roadmap, context_phasing, docs_specification_phasing, docs_phase_1_plan_scope [INFERRED 0.85]
 
-## Communities (127 total, 46 thin omitted)
+## Communities (140 total, 50 thin omitted)
 
 ### Community 0 - "devDependencies"
 Cohesion: 0.14
@@ -167,8 +181,8 @@ Cohesion: 0.09
 Nodes (23): Compose architecture and principal data entities, Full agreed decision register, Four-stage flow original description, InfraWatch 2.0 project context, Role/capability permission matrix, Phasing P1/P2/P3 and acceptance checks, Compose architecture and principal data entities (section 7), Business case (problem, value, portfolio) (+15 more)
 
 ### Community 3 - "infrawatch_worker/__main__.py"
-Cohesion: 0.11
-Nodes (6): HealthHandler, base_url(), test_health_reports_ok(), main(), base_url(), test_health_reports_ok()
+Cohesion: 0.09
+Nodes (9): HealthHandler, stop_process(), base_url(), test_health_reports_ok(), test_unknown_path_is_not_found(), main(), base_url(), test_health_reports_ok() (+1 more)
 
 ### Community 4 - "ADR 0011: Authentication and tokens"
 Cohesion: 0.18
@@ -179,8 +193,8 @@ Cohesion: 0.11
 Nodes (18): compilerOptions, allowJs, esModuleInterop, incremental, isolatedModules, jsx, lib, module (+10 more)
 
 ### Community 6 - "live.py"
-Cohesion: 0.09
-Nodes (12): allowed_origins(), Client, _close(), gateway(), Hub, _send(), _subscribe(), Subscription (+4 more)
+Cohesion: 0.14
+Nodes (8): allowed_origins(), Client, _close(), gateway(), Hub, _send(), _subscribe(), Subscription
 
 ### Community 7 - "with"
 Cohesion: 0.20
@@ -207,8 +221,8 @@ Cohesion: 0.12
 Nodes (16): name, services, volumes, agent-buffer, db-data, objectstore-data, x-api-build, context (+8 more)
 
 ### Community 13 - "infrawatch_api/__main__.py"
-Cohesion: 0.12
-Nodes (6): stop_process(), main(), _NoHealthFilter, main(), run_migrations(), main()
+Cohesion: 0.24
+Nodes (3): main(), _NoHealthFilter, main()
 
 ### Community 14 - "ci.yml"
 Cohesion: 0.20
@@ -219,12 +233,12 @@ Cohesion: 0.29
 Nodes (7): run, web, working-directory, defaults, name, runs-on, steps
 
 ### Community 16 - "infrawatch_agent/__main__.py"
-Cohesion: 0.08
-Nodes (22): Buffer, Sample, Collector, backoff_delay(), collect_forever(), deliver_forever(), flush(), CountingCollector (+14 more)
+Cohesion: 0.11
+Nodes (19): Buffer, Sample, Collector, backoff_delay(), collect_forever(), deliver_forever(), flush(), main() (+11 more)
 
 ### Community 17 - "load_roles"
-Cohesion: 0.21
-Nodes (17): load_roles(), publish(), add_checklist_item(), add_team(), assign(), change_severity(), change_status(), check_item() (+9 more)
+Cohesion: 0.23
+Nodes (16): load_roles(), current_user_id(), add_checklist_item(), add_team(), assign(), change_severity(), change_status(), check_item() (+8 more)
 
 ### Community 18 - "check-anomaly.sh"
 Cohesion: 0.38
@@ -242,28 +256,28 @@ Nodes (3): M5 Static alerts and drafts, M9 Anomaly detection and dashboards, Gat
 Cohesion: 0.67
 Nodes (3): infrawatch-api, infrawatch-core, infrawatch-worker
 
-### Community 40 - "alerting.py"
-Cohesion: 0.08
-Nodes (25): breaches(), Comparator, firing_since(), Rule, Proposal, Recommender, Statistical, may_close() (+17 more)
+### Community 40 - "alerts.py"
+Cohesion: 0.06
+Nodes (41): evaluate(), _fire(), _live_series(), _samples(), _watch_unruled(), breaches(), Comparator, firing_since() (+33 more)
 
 ### Community 43 - "infrawatch_api/telemetry.py"
-Cohesion: 0.06
-Nodes (43): AlertingSettings, AlertRule, AlertRuleIn, decide_proposal(), dismiss_draft(), Draft, DraftRaiseIn, get_settings() (+35 more)
+Cohesion: 0.10
+Nodes (26): get(), change_markers(), ChangeEvent, ChangeMarker, Dashboard, dashboard(), get_layout(), ingest_change() (+18 more)
 
-### Community 44 - "anomalous_since"
-Cohesion: 0.18
-Nodes (18): anomalous_since(), centre_and_spread(), Direction, is_anomalous(), robust_z(), end(), series(), test_a_mostly_flat_baseline_falls_back_to_the_mean_deviation() (+10 more)
+### Community 44 - "otlp.py"
+Cohesion: 0.12
+Nodes (12): _attrs(), _body(), _decode(), _hex_to_base64(), _native(), otlp_logs(), otlp_metrics(), otlp_traces() (+4 more)
 
 ### Community 45 - "jobs"
 Cohesion: 0.29
 Nodes (7): name, runs-on, jobs, compose-smoke, python, name, runs-on
 
 ### Community 46 - "test_ingest_auth.py"
-Cohesion: 0.07
-Nodes (23): test_unknown_path_is_not_found(), app(), client(), signed(), test_change_webhook_rejects_a_bad_signature(), test_change_webhook_rejects_a_body_changed_after_signing(), test_change_webhook_rejects_everything_when_no_secret_is_configured(), test_change_webhook_validates_a_correctly_signed_body() (+15 more)
+Cohesion: 0.21
+Nodes (12): app(), client(), signed(), test_change_webhook_rejects_a_bad_signature(), test_change_webhook_rejects_a_body_changed_after_signing(), test_change_webhook_rejects_everything_when_no_secret_is_configured(), test_change_webhook_validates_a_correctly_signed_body(), test_ingest_rejects_everything_when_no_keys_are_configured() (+4 more)
 
 ### Community 47 - "sqlalchemy"
-Cohesion: 0.06
+Cohesion: 0.07
 Nodes (13): upgrade(), upgrade(), upgrade(), upgrade(), upgrade(), upgrade(), upgrade(), upgrade() (+5 more)
 
 ### Community 48 - "Incident lifecycle states and transitions (section 6.4)"
@@ -271,8 +285,8 @@ Cohesion: 0.22
 Nodes (8): Incident lifecycle and transitions, Runbook process and controlled taxonomy, Controlled root cause taxonomy (seven categories), Incident lifecycle states and transitions (section 6.4), Runbook form fields and process (section 6.6), Seven-state incident lifecycle, Structured runbook mandatory fields, Severity and SLA defaults (P1-P4)
 
 ### Community 49 - "infrawatch_demo_app/main.py"
-Cohesion: 0.15
-Nodes (14): FaultActiveError, checkout(), CheckoutResponse, create_app(), health(), post_checkout(), start_fault(), stop_fault() (+6 more)
+Cohesion: 0.12
+Nodes (16): checkout(), CheckoutResponse, create_app(), health(), post_checkout(), start_fault(), stop_fault(), FaultResponse (+8 more)
 
 ### Community 50 - "stack.ts"
 Cohesion: 0.16
@@ -311,8 +325,8 @@ Cohesion: 0.11
 Nodes (12): @testing-library/react@^16.3.3, summary, timer, version, asha, ben, HomePage(), Links() (+4 more)
 
 ### Community 61 - "infrawatch_api/oncall.py"
-Cohesion: 0.08
-Nodes (28): list_on_call(), on_call_now(), Person, RotationIn, RotationOut, rotations(), set_rotation(), TeamOnCall (+20 more)
+Cohesion: 0.06
+Nodes (35): list_on_call(), on_call_now(), Person, RotationIn, RotationOut, rotations(), set_rotation(), TeamOnCall (+27 more)
 
 ### Community 62 - "ci-passed"
 Cohesion: 0.25
@@ -335,8 +349,8 @@ Cohesion: 0.19
 Nodes (15): AlertFigure(), DraftCard(), raise(), send(), DraftsPage(), Change, Chart(), chartOption() (+7 more)
 
 ### Community 67 - "permits"
-Cohesion: 0.10
-Nodes (26): _path(), test_each_role_gets_the_matrix_answer(), test_no_token_is_refused_before_any_role_check(), _url(), test_every_role_has_a_demo_user(), allows(), Capability, permits() (+18 more)
+Cohesion: 0.07
+Nodes (37): require(), check(), AccessRequestIn, ApprovalIn, approve_request(), create_user(), _create_user(), pending_requests() (+29 more)
 
 ### Community 68 - "healthcheck"
 Cohesion: 0.25
@@ -354,13 +368,17 @@ Nodes (5): environment, DB_APP_PASSWORD, DB_OWNER_PASSWORD, POSTGRES_INITDB_ARGS
 Cohesion: 0.28
 Nodes (8): infrawatch-worker package, Outbox idempotency key, ADR 0008: Job queue and transactional outbox in PostgreSQL, Scheduled periodic tasks, SELECT FOR UPDATE SKIP LOCKED job claim, InfraWatch incident ticketing as system of record, Optional ServiceNow Table API synchronisation, ADR 0013: Standalone ticketing with optional ServiceNow sync
 
+### Community 72 - "test_otlp.py"
+Cohesion: 0.10
+Nodes (11): bucket_quantile(), log_level(), metric_points(), client(), test_bucket_quantile_edges(), test_gauge_and_sum_points_keep_their_value(), test_histograms_become_count_sum_and_an_interpolated_p95(), test_log_level_from_severity() (+3 more)
+
 ### Community 73 - "infrawatch-api FastAPI service"
 Cohesion: 0.32
 Nodes (8): infrawatch-api FastAPI service, infrawatch-demo-app, Branch protection on main, ci-passed aggregate status check, ADR 0016: Continuous integration and container builds, GitHub Actions ci.yml workflow, gitleaks secret history scan, Shared python.Dockerfile
 
 ### Community 74 - "incidents.py"
-Cohesion: 0.10
-Nodes (26): AssigneeIn, CheckIn, ChecklistItem, ChecklistItemIn, EscalationRecord, FiredAlert, list_incidents(), list_sla_policies() (+18 more)
+Cohesion: 0.13
+Nodes (21): AssigneeIn, CheckIn, ChecklistItem, ChecklistItemIn, EscalationRecord, FiredAlert, list_sla_policies(), list_teams() (+13 more)
 
 ### Community 75 - "ADR 0009: WebSockets for real-time updates"
 Cohesion: 0.29
@@ -379,8 +397,8 @@ Cohesion: 0.22
 Nodes (9): scripts, build, dev, e2e, lint, start, test, test:coverage (+1 more)
 
 ### Community 81 - "infrawatch_demo_app/telemetry.py"
-Cohesion: 0.18
-Nodes (7): now(), Reporter, sign(), test_flush_signs_changes_and_keeps_data_when_the_api_is_down(), handler(), scenario(), test_request_rate_uses_the_real_window_length()
+Cohesion: 0.21
+Nodes (6): now(), Reporter, test_flush_signs_changes_and_keeps_data_when_the_api_is_down(), handler(), scenario(), test_request_rate_uses_the_real_window_length()
 
 ### Community 82 - "dependencies"
 Cohesion: 0.29
@@ -393,6 +411,10 @@ Nodes (5): eslintConfig, eslint@^9.39.5, eslint-config-next@16.4.5, eslint, esli
 ### Community 84 - "check-notifications.sh"
 Cohesion: 0.28
 Nodes (13): addressed(), as(), code(), fail(), mail(), move(), put(), check-notifications.sh script (+5 more)
+
+### Community 85 - "test_live.py"
+Cohesion: 0.23
+Nodes (9): app_client(), client(), event(), sent(), test_a_bad_token_closes_the_connection(), test_a_foreign_origin_is_refused_before_the_handshake(), test_a_subscriber_gets_each_new_event_once_and_skips_ones_it_has(), test_an_overflowing_queue_reports_failure_so_the_hub_can_drop_the_client() (+1 more)
 
 ### Community 86 - "next"
 Cohesion: 0.23
@@ -410,13 +432,17 @@ Nodes (8): as(), backdate(), escalations(), fail(), raise(), check-escalation.sh
 Cohesion: 0.44
 Nodes (7): cleanup(), fail(), fault(), check-alerts.sh script, sql(), token(), wait_for()
 
-### Community 91 - "collections_abc"
-Cohesion: 0.08
-Nodes (10): main(), post(), deliver(), retry_delay(), smtp_sender(), HealthHandler, main(), periodic() (+2 more)
+### Community 90 - "infrawatch_api/main.py"
+Cohesion: 0.17
+Nodes (4): create_app(), health(), HealthResponse, lifespan()
+
+### Community 91 - "mail.py"
+Cohesion: 0.11
+Nodes (8): deliver(), message(), retry_delay(), smtp_sender(), row(), test_no_cc_header_when_nobody_is_on_call(), test_retries_back_off_from_thirty_seconds_to_an_hour(), test_the_message_carries_group_to_on_call_cc_and_a_stable_id()
 
 ### Community 93 - "collections_abc"
-Cohesion: 0.18
-Nodes (6): Faults, summarise(), test_cpu_spike_starts_burners_and_stop_ends_them(), test_only_one_fault_runs_at_a_time_and_it_expires(), test_summarise_of_an_empty_window_has_no_latency(), test_summarise_reports_rate_errors_and_p95()
+Cohesion: 0.16
+Nodes (7): FaultActiveError, Faults, summarise(), test_cpu_spike_starts_burners_and_stop_ends_them(), test_only_one_fault_runs_at_a_time_and_it_expires(), test_summarise_of_an_empty_window_has_no_latency(), test_summarise_reports_rate_errors_and_p95()
 
 ### Community 94 - "getJson"
 Cohesion: 0.11
@@ -443,8 +469,16 @@ Cohesion: 0.40
 Nodes (4): vite-tsconfig-paths@^6.1.1, @vitejs/plugin-react@^6.2.1, vite-tsconfig-paths, @vitejs/plugin-react
 
 ### Community 100 - "check-live.py"
-Cohesion: 0.12
-Nodes (11): message(), row(), test_no_cc_header_when_nobody_is_on_call(), test_the_message_carries_group_to_on_call_cc_and_a_stable_id(), call(), fail(), main(), change() (+3 more)
+Cohesion: 0.25
+Nodes (7): call(), fail(), main(), change(), receive(), token(), watch()
+
+### Community 101 - "pytest"
+Cohesion: 0.24
+Nodes (7): read_access_token(), client(), test_access_token_is_accepted_until_it_expires(), test_access_token_with_another_secret_or_algorithm_is_refused(), test_app_refuses_to_start_with_a_short_secret(), test_me_needs_a_bearer_token(), test_refresh_and_logout_need_the_csrf_header()
+
+### Community 102 - "json"
+Cohesion: 0.22
+Nodes (7): bounded(), series_attrs(), store_logs(), store_samples(), touch_host(), test_a_series_is_labelled_with_its_host_but_not_the_rest_of_the_resource(), test_attributes_are_bounded_before_storage()
 
 ### Community 103 - "runbook.tsx"
 Cohesion: 0.19
@@ -454,49 +488,65 @@ Nodes (13): nextConfig, Done, TEXT_FIELDS, RunbooksPage(), CATEGORIES, Category,
 Cohesion: 0.29
 Nodes (7): condition, db, command, depends_on, image, restart, migrate
 
+### Community 105 - "seed.py"
+Cohesion: 0.25
+Nodes (8): check_password(), hash_password(), DemoRule, DemoService, DemoUser, main(), seed(), test_password_round_trip_and_missing_hash()
+
 ### Community 107 - "check-runbooks.sh"
 Cohesion: 0.31
 Nodes (11): as(), code(), expect(), fail(), move(), raise(), resolve(), review() (+3 more)
 
 ### Community 108 - "auth.py"
-Cohesion: 0.08
-Nodes (27): check_password(), current_user_id(), hash_password(), _hash_refresh(), issue_access_token(), login(), LoginRequest, logout() (+19 more)
+Cohesion: 0.18
+Nodes (11): _hash_refresh(), issue_access_token(), login(), LoginRequest, logout(), Me, me(), refresh() (+3 more)
+
+### Community 112 - "runbook_approved"
+Cohesion: 0.31
+Nodes (5): list_incidents(), runbook_approved(), _summaries(), Summary, _summary()
+
+### Community 113 - "check-otlp.sh"
+Cohesion: 0.39
+Nodes (5): fail(), gauge(), post(), check-otlp.sh script, sql()
 
 ### Community 114 - "live.ts"
 Cohesion: 0.15
 Nodes (13): LoginPage(), submit(), ALL, backoff(), OUTAGE, RESTORED, FakeSocket, session (+5 more)
 
-### Community 119 - "sqlalchemy_ext_asyncio"
-Cohesion: 0.13
-Nodes (7): evaluate(), _fire(), _samples(), _watch_unruled(), _rotations(), sweep(), publish()
+### Community 116 - "status_error"
+Cohesion: 0.40
+Nodes (4): status_error(), malformed(), unavailable(), hanging_post()
 
-### Community 121 - "record"
-Cohesion: 0.15
-Nodes (12): require(), check(), AccessRequestIn, ApprovalIn, approve_request(), create_user(), _create_user(), pending_requests() (+4 more)
+### Community 119 - "infrawatch_worker/__main__.py"
+Cohesion: 0.16
+Nodes (3): _rotations(), sweep(), publish()
+
+### Community 121 - "drafts.py"
+Cohesion: 0.12
+Nodes (20): record(), AlertingSettings, AlertRule, AlertRuleIn, decide_proposal(), dismiss_draft(), Draft, DraftRaiseIn (+12 more)
 
 ### Community 128 - "runbooks.py"
-Cohesion: 0.13
-Nodes (16): runbook_approved(), get_runbook(), _latest(), Review, review_runbook(), ReviewIn, RunbookIn, RunbookOut (+8 more)
+Cohesion: 0.14
+Nodes (15): get_runbook(), _latest(), Review, review_runbook(), ReviewIn, RunbookIn, RunbookOut, search_runbooks() (+7 more)
 
 ## Knowledge Gaps
-- **59 isolated node(s):** `infrawatch-api`, `infrawatch-worker`, `infrawatch-agent`, `infrawatch-demo-app`, `infrawatch-workspace` (+54 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 551 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **46 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **59 isolated node(s):** `infrawatch-api`, `infrawatch-workspace`, `infrawatch-worker`, `infrawatch-agent`, `infrawatch-demo-app` (+54 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 578 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **50 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `react` connect `drafts/page.tsx` to `runbook.tsx`, `dependencies`, `live.ts`, `oncall/page.tsx`, `postJson`, `alert-rules/page.tsx`, `incident.tsx`, `next`, `getJson`, `package.json`?**
-  _High betweenness centrality (0.010) - this node is a cross-community bridge._
-- **Are the 23 inferred relationships involving `Capability` (e.g. with `require()` and `approve_request()`) actually correct?**
-  _`Capability` has 23 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `infrawatch-api`, `infrawatch-worker`, `infrawatch-agent` to the rest of the system?**
+- **Why does `record()` connect `drafts.py` to `runbooks.py`, `permits`, `json`, `attachments.py`, `incidents.py`, `auth.py`, `load_roles`, `infrawatch_api/oncall.py`?**
+  _High betweenness centrality (0.012) - this node is a cross-community bridge._
+- **Are the 22 inferred relationships involving `Capability` (e.g. with `require()` and `approve_request()`) actually correct?**
+  _`Capability` has 22 INFERRED edges - model-reasoned connections that need verification._
+- **What connects `infrawatch-api`, `infrawatch-workspace`, `infrawatch-worker` to the rest of the system?**
   _59 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `devDependencies` be split into smaller, more focused modules?**
   _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
-- **Why does `attach_file()` connect `attachments.py` to `auth.py`?**
-  _High betweenness centrality (0.009) - this node is a cross-community bridge._
+- **Why does `Role` connect `permits` to `load_roles`, `test_ingest_auth.py`?**
+  _High betweenness centrality (0.010) - this node is a cross-community bridge._
 - **Should `InfraWatch 2.0 README overview` be split into smaller, more focused modules?**
   _Cohesion score 0.08923076923076922 - nodes in this community are weakly interconnected._
-- **Why does `Sample` connect `infrawatch_agent/__main__.py` to `collections_abc`?**
-  _High betweenness centrality (0.009) - this node is a cross-community bridge._
+- **Should `infrawatch_worker/__main__.py` be split into smaller, more focused modules?**
+  _Cohesion score 0.08505747126436781 - nodes in this community are weakly interconnected._

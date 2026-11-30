@@ -14,6 +14,7 @@ dependencies = [
     "argon2-cffi>=25.1.0",
     "pyjwt>=2.15.1",
     "boto3>=1.40",
+    "opentelemetry-proto>=1.39",
 ]
 
 [project.scripts]

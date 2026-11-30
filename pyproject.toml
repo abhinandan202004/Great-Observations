@@ -27,6 +27,7 @@ dev = [
     "pytest-cov>=7.0",
     "ruff>=0.14",
     "types-psutil>=7.0",
+    "types-protobuf>=6.30",
 ]
 
 [tool.uv.sources]

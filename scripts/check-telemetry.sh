@@ -96,7 +96,10 @@ web="http://$(docker compose port web 3000)"
 curl -fsS -o /dev/null "${web}/telemetry"
 curl -fsS -o /dev/null "${web}/logs"
 services=$(curl -fsS -H "Authorization: Bearer ${token}" "${web}/api/services")
-[ "${services}" = '["checkout","demo-host","payment-gateway"]' ] || { echo "::error::web app served services: ${services}"; exit 1; }
+# The seeded services, at least: OpenTelemetry senders may have registered more.
+for seeded in checkout demo-host payment-gateway; do
+  echo "${services}" | grep -q "\"${seeded}\"" || { echo "::error::web app served services: ${services}"; exit 1; }
+done
 # Polls: the demo app reports every 5 s, so the metric may not exist yet at the first look.
 for _ in $(seq 1 20); do
   metrics=$(curl -fsS -H "Authorization: Bearer ${token}" "${web}/api/services/checkout/metrics?since=${checks_start}" || true)

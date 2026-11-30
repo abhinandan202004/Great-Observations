@@ -3,13 +3,15 @@
 import hashlib
 import hmac
 import json
+import math
+from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import AwareDatetime, BaseModel, Field, ValidationError
+from pydantic import AwareDatetime, BaseModel, Field, StringConstraints, ValidationError
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
@@ -24,16 +26,27 @@ MAX_CHANGE_MARKERS = 500
 
 Level = Literal["debug", "info", "warning", "error"]
 
+HOST = "host.name"
+MAX_ATTRS = 32
+MAX_KEY = 100
+MAX_VALUE = 500
+
+Key = Annotated[str, StringConstraints(min_length=1, max_length=MAX_KEY)]
+Value = Annotated[str, StringConstraints(max_length=MAX_VALUE)]
+Attrs = Annotated[dict[Key, Value], Field(max_length=MAX_ATTRS)]
+
 
 class MetricSample(BaseModel):
     time: AwareDatetime
     metric: str = Field(min_length=1, max_length=100)
     value: float = Field(allow_inf_nan=False)
+    attrs: Attrs = {}
 
 
 class MetricBatch(BaseModel):
     service: str
     samples: list[MetricSample] = Field(min_length=1, max_length=1000)
+    attrs: Attrs = {}  # resource attributes: the host's inventory, and host.name for the series
 
 
 class LogEntry(BaseModel):
@@ -42,11 +55,13 @@ class LogEntry(BaseModel):
     level: Level
     message: str = Field(min_length=1, max_length=2000)
     correlation_id: str | None = Field(default=None, max_length=100)
+    attrs: Attrs = {}
 
 
 class LogBatch(BaseModel):
     service: str
     entries: list[LogEntry] = Field(min_length=1, max_length=1000)
+    attrs: Attrs = {}
 
 
 class ChangeEvent(BaseModel):
@@ -100,11 +115,83 @@ def require_ingest_key(
         )
 
 
-async def service_id(conn: AsyncConnection, name: str) -> object:
+async def service_id(conn: AsyncConnection, name: str, *, register: bool = False) -> object:
+    """The service's id. ``register`` files an unknown name under the Unassigned team."""
+    if register:
+        await conn.execute(
+            text(
+                "INSERT INTO services (name, team_id, description) SELECT :name, id, "
+                "'Registered by its first OpenTelemetry data' FROM teams WHERE name = 'Unassigned' "
+                "ON CONFLICT (name) DO NOTHING"
+            ),
+            {"name": name},
+        )
     found = await conn.scalar(text("SELECT id FROM services WHERE name = :name"), {"name": name})
     if found is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"Unknown service: {name}")
     return found
+
+
+def bounded(attrs: Mapping[str, Any]) -> dict[str, Any]:
+    """Attributes fit to store: scalar values, at most 32 keys, long text cut short."""
+    kept: dict[str, Any] = {}
+    for key in sorted(attrs):
+        value = attrs[key]
+        if len(kept) == MAX_ATTRS or not 0 < len(key) <= MAX_KEY or value is None:
+            continue
+        if isinstance(value, float) and not math.isfinite(value):
+            continue
+        if not isinstance(value, str | int | float | bool):
+            value = json.dumps(value)
+        kept[key] = value[:MAX_VALUE] if isinstance(value, str) else value
+    return kept
+
+
+def series_attrs(resource: Mapping[str, Any], own: Mapping[str, Any]) -> str:
+    """A point's series labels as JSON: its own attributes plus the host it came from."""
+    host = {HOST: resource[HOST]} if resource.get(HOST) else {}
+    return json.dumps(bounded({**own, **host}))
+
+
+async def touch_host(conn: AsyncConnection, resource: Mapping[str, Any]) -> None:
+    """Record that the host in ``resource`` is reporting, merging its inventory attributes."""
+    if not resource.get(HOST):
+        return
+    inventory = {k: v for k, v in resource.items() if k != "service.name"}
+    await conn.execute(
+        text(
+            "INSERT INTO hosts (name, attrs, first_seen, last_seen) "
+            "VALUES (:name, CAST(:attrs AS jsonb), now(), now()) ON CONFLICT (name) "
+            "DO UPDATE SET attrs = hosts.attrs || excluded.attrs, last_seen = now()"
+        ),
+        {"name": str(resource[HOST])[:MAX_VALUE], "attrs": json.dumps(bounded(inventory))},
+    )
+
+
+async def store_samples(conn: AsyncConnection, rows: list[dict[str, Any]]) -> None:
+    """Rows of time, service_id, metric, value and attrs (JSON); resends store nothing twice."""
+    if rows:
+        await conn.execute(
+            text(
+                "INSERT INTO metric_samples (time, service_id, metric, value, attrs) "
+                "VALUES (:time, :service_id, :metric, :value, CAST(:attrs AS jsonb)) "
+                "ON CONFLICT DO NOTHING"
+            ),
+            rows,
+        )
+
+
+async def store_logs(conn: AsyncConnection, rows: list[dict[str, Any]]) -> None:
+    if rows:
+        await conn.execute(
+            text(
+                "INSERT INTO log_entries (id, time, service_id, level, message, correlation_id, "
+                "attrs, trace_id, span_id) VALUES (:id, :time, :service_id, :level, :message, "
+                ":correlation_id, CAST(:attrs AS jsonb), :trace_id, :span_id) "
+                "ON CONFLICT DO NOTHING"
+            ),
+            rows,
+        )
 
 
 @router.post("/ingest/metrics", dependencies=[Depends(require_ingest_key)])
@@ -113,12 +200,17 @@ async def ingest_metrics(batch: MetricBatch, request: Request) -> IngestResult:
     engine: AsyncEngine = request.app.state.engine
     async with engine.begin() as conn:
         sid = await service_id(conn, batch.service)
-        await conn.execute(
-            text(
-                "INSERT INTO metric_samples (time, service_id, metric, value) "
-                "VALUES (:time, :service_id, :metric, :value) ON CONFLICT DO NOTHING"
-            ),
-            [{"service_id": sid, **s.model_dump()} for s in batch.samples],
+        await touch_host(conn, batch.attrs)
+        await store_samples(
+            conn,
+            [
+                {
+                    "service_id": sid,
+                    **s.model_dump(exclude={"attrs"}),
+                    "attrs": series_attrs(batch.attrs, s.attrs),
+                }
+                for s in batch.samples
+            ],
         )
     return IngestResult(accepted=len(batch.samples))
 
@@ -128,13 +220,19 @@ async def ingest_logs(batch: LogBatch, request: Request) -> IngestResult:
     engine: AsyncEngine = request.app.state.engine
     async with engine.begin() as conn:
         sid = await service_id(conn, batch.service)
-        await conn.execute(
-            text(
-                "INSERT INTO log_entries (id, time, service_id, level, message, correlation_id) "
-                "VALUES (:id, :time, :service_id, :level, :message, :correlation_id) "
-                "ON CONFLICT DO NOTHING"
-            ),
-            [{"service_id": sid, **e.model_dump()} for e in batch.entries],
+        await touch_host(conn, batch.attrs)
+        await store_logs(
+            conn,
+            [
+                {
+                    "service_id": sid,
+                    **e.model_dump(exclude={"attrs"}),
+                    "attrs": series_attrs(batch.attrs, e.attrs),
+                    "trace_id": None,
+                    "span_id": None,
+                }
+                for e in batch.entries
+            ],
         )
     return IngestResult(accepted=len(batch.entries))
 
@@ -272,8 +370,8 @@ async def metric_series(
 ) -> list[MetricPoint]:
     """Samples since ``since``, oldest first.
 
-    shortcut: returns at most the newest 2000 raw points with no downsampling;
-    add time_bucket aggregation when the chart shows ranges longer than a few hours.
+    All of the metric's series (one per host, say) are averaged per 5 s bucket.
+    shortcut: at most the newest 2000 buckets; /query/metrics serves long ranges from rollups.
     """
     engine: AsyncEngine = request.app.state.engine
     async with engine.connect() as conn:
@@ -281,9 +379,10 @@ async def metric_series(
         rows = await conn.execute(
             text(
                 "SELECT time, value FROM ("
-                "  SELECT time, value FROM metric_samples"
+                "  SELECT time_bucket('5 seconds', time) AS time, avg(value) AS value"
+                "  FROM metric_samples"
                 "  WHERE service_id = :sid AND metric = :metric AND time >= :since"
-                "  ORDER BY time DESC LIMIT :limit"
+                "  GROUP BY 1 ORDER BY 1 DESC LIMIT :limit"
                 ") newest ORDER BY time"
             ),
             {"sid": sid, "metric": metric, "since": since, "limit": MAX_QUERY_POINTS},
@@ -325,8 +424,11 @@ async def dashboard(
             text(
                 "SELECT metric, time, value FROM ("
                 "  SELECT metric, time, value,"
-                "  row_number() OVER (PARTITION BY metric ORDER BY time DESC) AS newest"
-                "  FROM metric_samples WHERE service_id = :sid AND time >= :since"
+                "  row_number() OVER (PARTITION BY metric ORDER BY time DESC) AS newest FROM ("
+                "    SELECT metric, time_bucket('5 seconds', time) AS time,"
+                "    avg(value) AS value FROM metric_samples"
+                "    WHERE service_id = :sid AND time >= :since GROUP BY 1, 2"
+                "  ) buckets"
                 ") s WHERE newest <= :limit ORDER BY metric, time"
             ),
             {"sid": sid, "since": since, "limit": MAX_QUERY_POINTS},

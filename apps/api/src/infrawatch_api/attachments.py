@@ -142,10 +142,12 @@ async def attach_snapshot(
         points = (
             await conn.execute(
                 text(
-                    "SELECT m.time, m.value FROM metric_samples m "
+                    # Every series of the metric, averaged per 5 s, as the chart shows it.
+                    "SELECT time_bucket('5 seconds', m.time) AS time, avg(m.value) AS value "
+                    "FROM metric_samples m "
                     "JOIN services s ON s.id = m.service_id WHERE s.name = :service "
                     "AND m.metric = :metric AND m.time BETWEEN :since AND :until "
-                    "ORDER BY m.time LIMIT :limit"
+                    "GROUP BY 1 ORDER BY 1 LIMIT :limit"
                 ),
                 {**body.model_dump(exclude={"title"}), "limit": MAX_POINTS + 1},
             )
