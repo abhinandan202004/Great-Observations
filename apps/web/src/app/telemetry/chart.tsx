@@ -78,11 +78,13 @@ export function Chart(props: {
   }, []);
 
   useEffect(() => {
-    const style = getComputedStyle(document.documentElement);
+    if (!element.current) return;
+    // The page's theme tokens, so the chart follows it (ops pages override them).
+    const style = getComputedStyle(element.current);
     chart.current?.setOption(
       chartOption(props.points, props.changes, {
-        series: style.getPropertyValue("--series").trim(),
-        muted: style.getPropertyValue("--muted").trim(),
+        series: style.getPropertyValue("--color-accent").trim(),
+        muted: style.getPropertyValue("--color-muted").trim(),
       }),
     );
   }, [props.points, props.changes]);

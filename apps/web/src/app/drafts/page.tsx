@@ -21,7 +21,7 @@ export default function DraftsPage() {
   }, [version]);
 
   return (
-    <main className="shell wide">
+    <main className="shell wide" data-theme="ops">
       <h1>Alert drafts</h1>
       <p className="status">
         A firing alert waits here. Nobody is notified until it is raised as an incident.
@@ -75,9 +75,7 @@ function DraftCard({ draft, onDismissed }: { draft: Draft; onDismissed: () => vo
   const field = (name: string) => ({ id: `${id}-${name}`, name, "data-error": `${id}-${name}-error` });
   const required = (name: string, label: string) => (
     <p id={`${id}-${name}-error`} className="error-msg">
-      <span role="img" aria-label="Error">
-        ✖
-      </span>{" "}
+      <span role="img" aria-label="Error" className="error-icon" />{" "}
       {label} is required.
     </p>
   );
@@ -85,7 +83,7 @@ function DraftCard({ draft, onDismissed }: { draft: Draft; onDismissed: () => vo
   return (
     <article className="task" aria-labelledby={`${id}-heading`}>
       <h2 id={`${id}-heading`}>
-        {draft.rule} · {draft.service}
+        {draft.rule} on {draft.service}
       </h2>
       <AlertFigure alert={draft} service={draft.service} />
       <form ref={form} className="stack" onSubmit={raise} aria-labelledby={`${id}-heading`}>

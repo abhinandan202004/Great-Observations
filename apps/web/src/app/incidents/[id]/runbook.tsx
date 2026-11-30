@@ -214,9 +214,7 @@ function RunbookForm(props: {
           ))}
         </select>
         <p id={`${id}-category-error`} className="error-msg">
-          <span role="img" aria-label="Error">
-            ✖
-          </span>{" "}
+          <span role="img" aria-label="Error" className="error-icon" />{" "}
           Choose a root cause category.
         </p>
       </div>
@@ -238,9 +236,7 @@ function RunbookForm(props: {
             defaultValue={start?.[name] ?? (name === "timeline" ? props.suggested : "")}
           />
           <p id={`${id}-${name}-error`} className="error-msg">
-            <span role="img" aria-label="Error">
-              ✖
-            </span>{" "}
+            <span role="img" aria-label="Error" className="error-icon" />{" "}
             {label} is required.
           </p>
         </div>
@@ -321,9 +317,7 @@ function ReviewForm({ base, version, done }: { base: string; version: number; do
             data-error={`${id}-comment-error`}
           />
           <p id={`${id}-comment-error`} className="error-msg">
-            <span role="img" aria-label="Error">
-              ✖
-            </span>{" "}
+            <span role="img" aria-label="Error" className="error-icon" />{" "}
             Say what should change.
           </p>
         </div>

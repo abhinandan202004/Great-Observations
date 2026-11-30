@@ -64,7 +64,7 @@ export function Incident() {
       </h1>
       <LiveStatus live={live} notice={notice} />
       <p>
-        <strong>{incident.severity}</strong> · {incident.service} · raised{" "}
+        <strong>{incident.severity}</strong> on {incident.service}, raised{" "}
         {new Date(incident.raised_at).toLocaleString()}
       </p>
       <StatusBar current={incident.status} />
@@ -73,7 +73,7 @@ export function Incident() {
         <strong>Impact:</strong> {incident.impact}
       </p>
       <p>
-        Acknowledge: <Clock timer={incident.acknowledge} /> · Resolve:{" "}
+        Acknowledge: <Clock timer={incident.acknowledge} />; resolve:{" "}
         <Clock timer={incident.resolve} />
       </p>
       {"teams" in incident && <Work incident={incident} teams={teams} act={act} version={version} />}

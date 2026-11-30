@@ -101,7 +101,7 @@ export default function AlertRulesPage() {
     });
 
   return (
-    <main className="shell wide">
+    <main className="shell wide" data-theme="ops">
       <h1>Alert rules</h1>
       <p role="status">{message}</p>
 
@@ -138,7 +138,7 @@ export default function AlertRulesPage() {
                     {rule.name} {rule.auto && <span className="tag">Auto</span>}
                   </th>
                   <td>
-                    {rule.service} · {rule.metric}
+                    {rule.metric} on {rule.service}
                   </td>
                   <td>{condition(rule)}</td>
                   <td>{rule.severity}</td>
