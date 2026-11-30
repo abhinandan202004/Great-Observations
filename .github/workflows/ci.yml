@@ -114,7 +114,8 @@ jobs:
                    (SELECT count(*) FROM services), (SELECT count(*) FROM memberships WHERE is_lead),
                    (SELECT count(*) FROM alert_rules)"')
           echo "Seeded: ${counts}"
-          test "${counts}" = "2|8|3|2|4"
+          # 3 teams: the two seeded, plus Unassigned from migration 0016 for OTel-registered services.
+          test "${counts}" = "3|8|3|2|4"
 
       - name: The audit log is insert-only for the app role and the trigger (G8.4, database layer)
         run: bash scripts/check-audit.sh
