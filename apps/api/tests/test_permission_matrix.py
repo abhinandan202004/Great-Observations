@@ -76,6 +76,9 @@ NOT_ROLE_GATED = {
     ("POST", "/ingest/metrics"),
     ("POST", "/ingest/logs"),
     ("POST", "/ingest/changes"),
+    ("POST", "/v1/metrics"),
+    ("POST", "/v1/logs"),
+    ("POST", "/v1/traces"),
 }
 
 

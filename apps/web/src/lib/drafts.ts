@@ -5,6 +5,7 @@ export type FiredAlert = {
   rule: string;
   kind: "threshold" | "anomaly";
   metric: string;
+  attrs: Record<string, string | number | boolean>; // the series that fired, e.g. its host.name
   comparator: "above" | "below" | "either";
   threshold: number | null; // null for an anomaly rule: it learns the range instead
   breach_started_at: string;
@@ -22,8 +23,9 @@ export function describe(alert: FiredAlert, service: string): string {
   const since = new Date(alert.breach_started_at).toLocaleString();
   const latest = alert.snapshot.at(-1)?.value;
   const times = alert.fire_count === 1 ? "once" : `${alert.fire_count} times`;
+  const host = alert.attrs["host.name"];
   return (
-    `${alert.metric} on ${service} ${
+    `${alert.metric} on ${service}${host === undefined ? "" : ` (host ${host})`} ${
       alert.threshold === null
         ? `${LEFT[alert.comparator]} its usual range`
         : `was ${alert.comparator} ${alert.threshold}`

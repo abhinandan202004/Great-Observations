@@ -61,6 +61,7 @@ describe("Incident", () => {
             rule: "Checkout error rate high",
             kind: "threshold",
             metric: "error_rate_percent",
+            attrs: {},
             comparator: "above",
             threshold: 15,
             breach_started_at: "2026-11-19T08:59:00Z",

@@ -19,6 +19,7 @@ from infrawatch_api import (
     incidents,
     live,
     oncall,
+    otlp,
     runbooks,
     telemetry,
 )
@@ -55,6 +56,7 @@ def create_app() -> FastAPI:
     app.state.change_webhook_secret = os.environ.get("CHANGE_WEBHOOK_SECRET", "")
     app.state.jwt_secret = os.environ.get("JWT_SECRET", "")
     app.include_router(telemetry.router)
+    app.include_router(otlp.router)
     app.include_router(auth.router)
     app.include_router(accounts.router)
     app.include_router(incidents.router)

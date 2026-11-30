@@ -114,7 +114,8 @@ jobs:
                    (SELECT count(*) FROM services), (SELECT count(*) FROM memberships WHERE is_lead),
                    (SELECT count(*) FROM alert_rules)"')
           echo "Seeded: ${counts}"
-          test "${counts}" = "2|8|3|2|4"
+          # 3 teams: the two seeded, plus Unassigned from migration 0016 for OTel-registered services.
+          test "${counts}" = "3|8|3|2|4"
 
       - name: The audit log is insert-only for the app role and the trigger (G8.4, database layer)
         run: bash scripts/check-audit.sh
@@ -133,6 +134,9 @@ jobs:
 
       - name: One request serves a service's dashboard within budget, logs only to roles that may read them (G2.1)
         run: bash scripts/check-dashboard.sh
+
+      - name: OpenTelemetry metrics, logs and traces are ingested over OTLP, per-host series alert on their own (O1)
+        run: bash scripts/check-otlp.sh
 
       - name: Email goes out per major event with the on-call in CC (G4.3, G4.4, G4.5, G4.7)
         run: bash scripts/check-notifications.sh

@@ -7,6 +7,7 @@ const draft: Draft = {
   kind: "threshold",
   service: "checkout",
   metric: "error_rate_percent",
+  attrs: {},
   comparator: "above",
   threshold: 15,
   severity: "P2",
@@ -24,6 +25,12 @@ group("describe", () => {
     expect(text).toContain("latest 42");
     expect(text).toContain('"Checkout error rate high" fired once');
     expect(describe({ ...draft, fire_count: 3 }, "checkout")).toContain("fired 3 times");
+  });
+
+  it("names the host when the series that fired came from one", () => {
+    const onHost = { ...draft, attrs: { "host.name": "web-1" } };
+
+    expect(describe(onHost, "checkout")).toContain("error_rate_percent on checkout (host web-1) was");
   });
 
   it("describes an anomaly by its usual range, not a threshold", () => {

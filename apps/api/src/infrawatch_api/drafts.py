@@ -57,7 +57,8 @@ class AlertRuleIn(BaseModel):
 
 
 DRAFTS = (
-    "SELECT a.id, s.name AS service, a.severity, r.name AS rule, r.kind, a.metric, r.comparator, "
+    "SELECT a.id, s.name AS service, a.severity, r.name AS rule, r.kind, a.metric, a.attrs, "
+    "r.comparator, "
     "r.threshold, a.breach_started_at, a.last_fired_at, a.fire_count, a.snapshot FROM alerts a "
     "JOIN alert_rules r ON r.id = a.rule_id JOIN services s ON s.id = a.service_id "
     "WHERE a.state = 'draft'"

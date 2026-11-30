@@ -1,6 +1,8 @@
 """Alert evaluation: every enabled rule against its recent samples, repeats folded into one.
 
 Threshold rules compare against a set value; anomaly rules against the metric's own recent past.
+A rule watches every series of its metric (one per host, say): each is judged on its own and
+fires its own draft.
 While an Admin has automatic anomalies on, every reporting metric that no anomaly rule watches is
 judged too, and its first firing creates an "Auto anomaly" rule (P4) that the Admin can then edit.
 """
@@ -36,30 +38,49 @@ async def evaluate(conn: AsyncConnection, now: datetime) -> int:
         {"auto": auto},
     )
     for rule in rules.all():
-        if rule.kind == "anomaly":
-            samples = await _samples(conn, rule.service_id, rule.metric, now - HISTORY)
-            start = anomalous_since(Direction(rule.comparator), samples, now, STALE)
-            # Only the run and the minutes before it: the baseline itself is not the story.
-            snapshot = [s for s in samples if start is not None and s[0] >= start - CONTEXT]
-        else:
-            duration = timedelta(seconds=rule.duration_seconds)
-            samples = await _samples(conn, rule.service_id, rule.metric, now - duration - CONTEXT)
-            check = Rule(Comparator(rule.comparator), rule.threshold, duration)
-            start, snapshot = firing_since(check, samples, now, STALE), samples
-        if start is not None:
-            created += await _fire(conn, rule, start, snapshot)
+        for series in await _live_series(conn, rule.service_id, rule.metric, now):
+            if rule.kind == "anomaly":
+                samples = await _samples(conn, rule.service_id, rule.metric, series, now - HISTORY)
+                start = anomalous_since(Direction(rule.comparator), samples, now, STALE)
+                # Only the run and the minutes before it: the baseline itself is not the story.
+                snapshot = [s for s in samples if start is not None and s[0] >= start - CONTEXT]
+            else:
+                duration = timedelta(seconds=rule.duration_seconds)
+                since = now - duration - CONTEXT
+                samples = await _samples(conn, rule.service_id, rule.metric, series, since)
+                check = Rule(Comparator(rule.comparator), rule.threshold, duration)
+                start, snapshot = firing_since(check, samples, now, STALE), samples
+            if start is not None:
+                created += await _fire(conn, rule, series, start, snapshot)
     if auto:
         created += await _watch_unruled(conn, now)
     return created
 
 
-async def _samples(conn: AsyncConnection, service: UUID, metric: str, since: datetime) -> Samples:
+async def _live_series(
+    conn: AsyncConnection, service: UUID, metric: str, now: datetime
+) -> list[str]:
+    """The metric's series that reported recently, as JSON attrs; a stale one cannot fire."""
+    rows = await conn.scalars(
+        text(
+            "SELECT DISTINCT CAST(attrs AS text) FROM metric_samples WHERE service_id = :service "
+            "AND metric = :metric AND time > :since"
+        ),
+        {"service": service, "metric": metric, "since": now - STALE},
+    )
+    return list(rows)
+
+
+async def _samples(
+    conn: AsyncConnection, service: UUID, metric: str, series: str, since: datetime
+) -> Samples:
     rows = await conn.execute(
         text(
             "SELECT time, value FROM metric_samples WHERE service_id = :service "
-            "AND metric = :metric AND time > :since ORDER BY time"
+            "AND metric = :metric AND attrs = CAST(:series AS jsonb) AND time > :since "
+            "ORDER BY time"
         ),
-        {"service": service, "metric": metric, "since": since},
+        {"service": service, "metric": metric, "series": series, "since": since},
     )
     return [(row.time, row.value) for row in rows]
 
@@ -70,19 +91,23 @@ async def _watch_unruled(conn: AsyncConnection, now: datetime) -> int:
     # A disabled anomaly rule counts as watched: that is how an Admin silences one metric.
     unruled = await conn.execute(
         text(
-            "SELECT DISTINCT m.service_id, s.name AS service, m.metric FROM metric_samples m "
+            "SELECT DISTINCT m.service_id, s.name AS service, m.metric, "
+            "CAST(m.attrs AS text) AS series FROM metric_samples m "
             "JOIN services s ON s.id = m.service_id WHERE m.time > :since AND NOT EXISTS "
             "(SELECT 1 FROM alert_rules r WHERE r.kind = 'anomaly' "
-            "AND r.service_id = m.service_id AND r.metric = m.metric) ORDER BY 2, 3"
+            "AND r.service_id = m.service_id AND r.metric = m.metric) ORDER BY 2, 3, 4"
         ),
         {"since": now - STALE},
     )
-    # shortcut: one query per unruled metric each pass; fine for tens of metrics, batch if hundreds.
+    # shortcut: one query per unruled series each pass; fine for tens of series, batch if hundreds.
     for metric in unruled.all():
-        samples = await _samples(conn, metric.service_id, metric.metric, now - HISTORY)
+        samples = await _samples(
+            conn, metric.service_id, metric.metric, metric.series, now - HISTORY
+        )
         start = anomalous_since(Direction.EITHER, samples, now, STALE)
         if start is None:
             continue
+        # Another series of the same metric may have created the rule earlier in this pass.
         rule = (
             await conn.execute(
                 text(
@@ -98,10 +123,18 @@ async def _watch_unruled(conn: AsyncConnection, now: datetime) -> int:
                     "severity": AUTO_SEVERITY,
                 },
             )
+        ).first() or (
+            await conn.execute(
+                text(
+                    "SELECT * FROM alert_rules WHERE auto AND service_id = :service_id "
+                    "AND metric = :metric"
+                ),
+                {"service_id": metric.service_id, "metric": metric.metric},
+            )
         ).first()
         if rule is not None:
             created += await _fire(
-                conn, rule, start, [s for s in samples if s[0] >= start - CONTEXT]
+                conn, rule, metric.series, start, [s for s in samples if s[0] >= start - CONTEXT]
             )
     return created
 
@@ -109,14 +142,16 @@ async def _watch_unruled(conn: AsyncConnection, now: datetime) -> int:
 async def _fire(
     conn: AsyncConnection,
     rule: Row[Any],
+    series: str,
     start: datetime,
     samples: Sequence[tuple[datetime, float]],
 ) -> int:
     newest = samples[-1][0]
-    # The open alert for this rule: a draft, or one raised into an incident that is not closed.
+    # The open alert for this rule and series: a draft, or one raised into an open incident.
     folded = await conn.execute(
         text(
             "WITH open AS (SELECT a.id, a.last_fired_at FROM alerts a WHERE a.rule_id = :rule "
+            "AND a.attrs = CAST(:series AS jsonb) "
             "AND (a.state = 'draft' OR (a.state = 'raised' AND EXISTS (SELECT 1 FROM incidents i "
             "WHERE i.id = a.incident_id AND i.status <> 'closed'))) FOR UPDATE) "
             "UPDATE alerts a SET last_fired_at = :newest, "
@@ -124,7 +159,7 @@ async def _fire(
             "FROM open WHERE a.id = open.id "
             "RETURNING a.id, a.incident_id, :start > open.last_fired_at AS new_breach"
         ),
-        {"rule": rule.id, "start": start, "newest": newest},
+        {"rule": rule.id, "series": series, "start": start, "newest": newest},
     )
     existing = folded.first()
     if existing is not None:
@@ -135,15 +170,17 @@ async def _fire(
     snapshot = [{"time": t.isoformat(), "value": v} for t, v in samples]
     inserted = await conn.execute(
         text(
-            "INSERT INTO alerts (rule_id, service_id, metric, severity, breach_started_at, "
-            "fired_at, last_fired_at, snapshot) VALUES (:rule, :service, :metric, :severity, "
-            ":start, :newest, :newest, CAST(:snapshot AS jsonb)) "
+            "INSERT INTO alerts (rule_id, service_id, metric, attrs, severity, "
+            "breach_started_at, fired_at, last_fired_at, snapshot) VALUES (:rule, :service, "
+            ":metric, CAST(:series AS jsonb), :severity, :start, :newest, :newest, "
+            "CAST(:snapshot AS jsonb)) "
             "ON CONFLICT DO NOTHING RETURNING id"
         ),
         {
             "rule": rule.id,
             "service": rule.service_id,
             "metric": rule.metric,
+            "series": series,
             "severity": rule.severity,
             "start": start,
             "newest": newest,

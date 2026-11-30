@@ -138,6 +138,7 @@ class FiredAlert(BaseModel):
     rule: str
     kind: str
     metric: str
+    attrs: dict[str, Any]  # the series that fired, e.g. its host.name
     comparator: str
     threshold: float | None  # None for an anomaly rule, which has no set threshold
     breach_started_at: datetime
@@ -147,7 +148,7 @@ class FiredAlert(BaseModel):
 
 
 FIRED_ALERT = (
-    "SELECT a.id, r.name AS rule, r.kind, a.metric, r.comparator, r.threshold, "
+    "SELECT a.id, r.name AS rule, r.kind, a.metric, a.attrs, r.comparator, r.threshold, "
     "a.breach_started_at, a.last_fired_at, a.fire_count, a.snapshot FROM alerts a "
     "JOIN alert_rules r ON r.id = a.rule_id"
 )
