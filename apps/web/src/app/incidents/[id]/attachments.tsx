@@ -209,9 +209,7 @@ function NoteForm({ base, added }: { base: string; added: Added }) {
           data-error={`${id}-text-error`}
         />
         <p id={`${id}-text-error`} className="error-msg">
-          <span role="img" aria-label="Error">
-            ✖
-          </span>{" "}
+          <span role="img" aria-label="Error" className="error-icon" />{" "}
           A note is required.
         </p>
       </div>

@@ -91,7 +91,7 @@ export default function RunbooksPage() {
                 </Link>
               </h2>
               <p className="status">
-                {CATEGORIES[hit.root_cause_category as Category]} · {hit.service} · version{" "}
+                {CATEGORIES[hit.root_cause_category as Category]} on {hit.service}, version{" "}
                 {hit.version}, approved{" "}
                 <time dateTime={hit.approved_at}>{new Date(hit.approved_at).toLocaleDateString()}</time>
               </p>

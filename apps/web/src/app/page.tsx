@@ -1,14 +1,92 @@
+import Image from "next/image";
+import Link from "next/link";
+import racks from "@/assets/server-racks.webp";
+
+const TICKETING = [
+  ["/incidents", "Incidents", "Every open incident, its status and SLA clock."],
+  [
+    "/incidents/new",
+    "Raise an incident",
+    "Raise one by hand when no alert caught it.",
+  ],
+  ["/oncall", "On-call", "Who is on shift now, and the rotation."],
+  ["/runbooks", "Runbooks", "Search what fixed it last time."],
+] as const;
+
+const OBSERVABILITY = [
+  ["/telemetry", "Telemetry", "Metrics per service, with deploys marked."],
+  ["/logs", "Logs", "Search and filter what services wrote."],
+  ["/drafts", "Drafts", "Alerts waiting to become incidents."],
+  [
+    "/admin/alert-rules",
+    "Alert rules",
+    "Thresholds, anomaly rules and proposals.",
+  ],
+] as const;
+
+function Links({
+  items,
+}: {
+  items: readonly (readonly [string, string, string])[];
+}) {
+  return (
+    <ul>
+      {items.map(([href, label, hint]) => (
+        <li key={href}>
+          <Link href={href}>{label}</Link>
+          <span>{hint}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function HomePage() {
   return (
-    <main className="shell">
-      <h1>InfraWatch</h1>
-      <p>
-        Unified observability, incident management and root cause analysis.
-      </p>
-      <p className="status">
-        Telemetry charts and log search are available from the menu. Incident
-        views are delivered in later milestones.
-      </p>
+    <main className="home">
+      <section className="hero">
+        <div>
+          <h1>InfraWatch</h1>
+          <p>
+            Unified observability, incident management and root cause analysis.
+          </p>
+          <div className="actions">
+            <Link className="button" href="/incidents">
+              Open incidents
+            </Link>
+            <Link className="button" href="/login">
+              Sign in
+            </Link>
+          </div>
+        </div>
+        <figure className="photo">
+          <Image
+            src={racks}
+            width={1600}
+            height={1066}
+            alt="Rows of server racks with status lights in a dark server room"
+            priority
+            sizes="(max-width: 52rem) 100vw, 55vw"
+          />
+          <figcaption>
+            Photo:{" "}
+            <a href="https://commons.wikimedia.org/wiki/File:NOIRLab_HQ_Server_Racks_(6V6A0395-CC).jpg">
+              NOIRLab/NSF/AURA/T. Slovinský
+            </a>
+            , CC BY 4.0, Wikimedia Commons
+          </figcaption>
+        </figure>
+      </section>
+      <div className="index">
+        <section aria-labelledby="ticketing">
+          <h2 id="ticketing">Ticketing</h2>
+          <Links items={TICKETING} />
+        </section>
+        <section aria-labelledby="observability">
+          <h2 id="observability">Observability</h2>
+          <Links items={OBSERVABILITY} />
+        </section>
+      </div>
     </main>
   );
 }

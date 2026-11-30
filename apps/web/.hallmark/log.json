@@ -1,0 +1,26 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "restyle",
+  "scope": "site",
+  "shape": "app screen",
+  "theme": "custom",
+  "axes": "dark/pixel/chromatic-green",
+  "nav": "kept",
+  "footer": "none",
+  "hero": "Settled (/), split form and photo (/login, /request-access)",
+  "imagery": "library photos, greyscale",
+  "photos": [
+   "NOIRLab HQ Server Racks",
+   "Network switches"
+  ],
+  "signature": "signal stream band (ops), pixel wordmark (desk)",
+  "sections": [
+   "hero",
+   "index"
+  ],
+  "waived": [],
+  "prompt": "InfraWatch: ticketing pages from theme.jpg with a green hint, observability pages glass with the ani.mp4 stream motion; full depth on /, /login, /request-access",
+  "date": "2026-11-29"
+ }
+]

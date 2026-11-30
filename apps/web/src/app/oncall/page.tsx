@@ -186,9 +186,7 @@ function TeamRotation({
             defaultValue={team.rotation?.handover_local.slice(0, 16)}
           />
           <p id={`${id}-handover-error`} className="error-msg">
-            <span role="img" aria-label="Error">
-              ✖
-            </span>{" "}
+            <span role="img" aria-label="Error" className="error-icon" />{" "}
             First handover is required.
           </p>
         </div>
@@ -212,9 +210,7 @@ function TeamRotation({
             ))}
           </datalist>
           <p id={`${id}-zone-error`} className="error-msg">
-            <span role="img" aria-label="Error">
-              ✖
-            </span>{" "}
+            <span role="img" aria-label="Error" className="error-icon" />{" "}
             Time zone is required.
           </p>
         </div>
@@ -233,9 +229,7 @@ function TeamRotation({
             defaultValue={team.rotation?.shift_days ?? 7}
           />
           <p id={`${id}-days-error`} className="error-msg">
-            <span role="img" aria-label="Error">
-              ✖
-            </span>{" "}
+            <span role="img" aria-label="Error" className="error-icon" />{" "}
             Shift length must be 1 to 28 days.
           </p>
         </div>

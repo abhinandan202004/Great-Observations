@@ -49,7 +49,7 @@ export default function LogsPage() {
   }
 
   return (
-    <main className="shell wide">
+    <main className="shell wide" data-theme="ops">
       <h1>Logs</h1>
       <form className="filters" onSubmit={search}>
         <label>

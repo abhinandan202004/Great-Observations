@@ -58,7 +58,7 @@ export default function TelemetryPage() {
   }, [service, minutes]);
 
   return (
-    <main className="shell wide">
+    <main className="shell wide" data-theme="ops">
       <h1>Telemetry</h1>
       <div className="filters">
         <label>
