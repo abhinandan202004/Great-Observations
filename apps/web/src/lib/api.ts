@@ -16,10 +16,11 @@ async function withSignIn<R extends Reply>(path: string, send: () => Promise<R>)
   }
   if (reply.status < 200 || reply.status >= 300) {
     // The API explains refusals in `detail`; validation errors carry a list there instead.
-    const detail = await reply.text().then(
-      (body) => JSON.parse(body)?.detail,
-      () => undefined,
-    );
+    // A proxy failure answers in plain text, so a body that is not JSON falls back too.
+    const detail = await reply
+      .text()
+      .then((body) => JSON.parse(body)?.detail)
+      .catch(() => undefined);
     throw new Error(
       typeof detail === "string" ? detail : `The API answered ${reply.status} for ${path}`,
     );

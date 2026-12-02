@@ -2,7 +2,8 @@
 
 Threshold rules compare against a set value; anomaly rules against the metric's own recent past.
 A rule watches every series of its metric (one per host, say): each is judged on its own and
-fires its own draft.
+fires its own draft. Absence rules fire for a series that has stopped reporting, such as a
+host that is down.
 While an Admin has automatic anomalies on, every reporting metric that no anomaly rule watches is
 judged too, and its first firing creates an "Auto anomaly" rule (P4) that the Admin can then edit.
 """
@@ -25,6 +26,7 @@ CONTEXT = timedelta(minutes=10)  # extra history kept in the snapshot, before th
 # Anomaly rules read a baseline before each point of the run, so a run can be tracked this long.
 HISTORY = 2 * BASELINE
 AUTO_SEVERITY = "P4"
+GONE = timedelta(hours=24)  # a series silent longer than this has been retired, not gone down
 
 Samples = list[tuple[datetime, float]]
 
@@ -38,6 +40,9 @@ async def evaluate(conn: AsyncConnection, now: datetime) -> int:
         {"auto": auto},
     )
     for rule in rules.all():
+        if rule.kind == "absence":
+            created += await _absent(conn, rule, now)
+            continue
         for series in await _live_series(conn, rule.service_id, rule.metric, now):
             if rule.kind == "anomaly":
                 samples = await _samples(conn, rule.service_id, rule.metric, series, now - HISTORY)
@@ -69,6 +74,32 @@ async def _live_series(
         {"service": service, "metric": metric, "since": now - STALE},
     )
     return list(rows)
+
+
+async def _absent(conn: AsyncConnection, rule: Row[Any], now: datetime) -> int:
+    """Fire for each series that reported in the last day but has been quiet past the duration.
+
+    The breach starts at its last sample, so later passes over the same silence fold in quietly
+    and only a new silence, after the series came back, counts as another firing.
+    """
+    quiet = await conn.execute(
+        text(
+            "SELECT CAST(attrs AS text) AS series, max(time) AS last FROM metric_samples "
+            "WHERE service_id = :service AND metric = :metric AND time > :since "
+            "GROUP BY attrs HAVING max(time) <= :quiet_since"
+        ),
+        {
+            "service": rule.service_id,
+            "metric": rule.metric,
+            "since": now - GONE,
+            "quiet_since": now - timedelta(seconds=rule.duration_seconds),
+        },
+    )
+    created = 0
+    for row in quiet.all():
+        samples = await _samples(conn, rule.service_id, rule.metric, row.series, row.last - CONTEXT)
+        created += await _fire(conn, rule, row.series, row.last, samples)
+    return created
 
 
 async def _samples(

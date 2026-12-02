@@ -14,6 +14,7 @@ const TICKETING = [
 ] as const;
 
 const OBSERVABILITY = [
+  ["/infrastructure", "Infrastructure", "Every server's health, and each one in detail."],
   ["/telemetry", "Telemetry", "Metrics per service, with deploys marked."],
   ["/logs", "Logs", "Search and filter what services wrote."],
   ["/drafts", "Drafts", "Alerts waiting to become incidents."],

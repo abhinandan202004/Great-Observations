@@ -15,6 +15,7 @@ class Sample(NamedTuple):
     time: str
     metric: str
     value: float
+    attrs: str = "{}"  # JSON labels of the series, e.g. {"mountpoint": "/data"}
 
 
 class Buffer:
@@ -24,14 +25,18 @@ class Buffer:
         self.db.execute("PRAGMA journal_mode=WAL")  # collector writes while delivery reads
         self.db.execute(
             "CREATE TABLE IF NOT EXISTS samples (id INTEGER PRIMARY KEY,"
-            " time TEXT NOT NULL, metric TEXT NOT NULL, value REAL NOT NULL)"
+            " time TEXT NOT NULL, metric TEXT NOT NULL, value REAL NOT NULL,"
+            " attrs TEXT NOT NULL DEFAULT '{}')"
         )
+        columns = {row[1] for row in self.db.execute("PRAGMA table_info(samples)")}
+        if "attrs" not in columns:  # a buffer left by an agent from before labels
+            self.db.execute("ALTER TABLE samples ADD COLUMN attrs TEXT NOT NULL DEFAULT '{}'")
 
     def add(self, samples: list[Sample]) -> int:
         """Store samples; return how many old samples were dropped to make room."""
         with self.db:
             self.db.executemany(
-                "INSERT INTO samples (time, metric, value) VALUES (?, ?, ?)", samples
+                "INSERT INTO samples (time, metric, value, attrs) VALUES (?, ?, ?, ?)", samples
             )
             excess = len(self) - self.max_samples
             if excess > 0:
@@ -44,7 +49,7 @@ class Buffer:
     def oldest(self, limit: int) -> tuple[int, list[Sample]]:
         """Return the id of the last sample in the batch, and the batch itself."""
         rows = self.db.execute(
-            "SELECT id, time, metric, value FROM samples ORDER BY id LIMIT ?", (limit,)
+            "SELECT id, time, metric, value, attrs FROM samples ORDER BY id LIMIT ?", (limit,)
         ).fetchall()
         return (rows[-1][0] if rows else 0), [Sample(*row[1:]) for row in rows]
 

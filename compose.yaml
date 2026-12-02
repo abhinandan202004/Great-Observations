@@ -133,7 +133,9 @@ services:
         condition: service_completed_successfully
     healthcheck: *python-health
 
-  agent:
+  # A small fleet for the infrastructure views. Each agent is its own server, with a fixed host
+  # name (as real servers have) so a rebuild does not look like three servers going down.
+  agent: &agent
     build:
       context: .
       dockerfile: deploy/docker/python.Dockerfile
@@ -141,6 +143,7 @@ services:
         PACKAGE: infrawatch-agent
         MODULE: infrawatch_agent
     image: infrawatch-agent:local
+    hostname: demo-host-1
     environment:
       INGEST_URL: http://api:8000
       INGEST_API_KEY: ${AGENT_INGEST_KEY:?copy .env.example to .env}
@@ -148,6 +151,18 @@ services:
     volumes:
       - agent-buffer:/var/lib/infrawatch
     healthcheck: *python-health
+
+  agent-2:
+    <<: *agent
+    hostname: demo-host-2
+    volumes:
+      - agent-2-buffer:/var/lib/infrawatch
+
+  agent-3:
+    <<: *agent
+    hostname: demo-host-3
+    volumes:
+      - agent-3-buffer:/var/lib/infrawatch
 
   demo-app:
     build:
@@ -184,3 +199,5 @@ volumes:
   db-data:
   objectstore-data:
   agent-buffer:
+  agent-2-buffer:
+  agent-3-buffer:

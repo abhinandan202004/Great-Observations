@@ -9,6 +9,7 @@ const LINKS = [
   ["/drafts", "Drafts"],
   ["/oncall", "On-call"],
   ["/runbooks", "Runbooks"],
+  ["/infrastructure", "Infrastructure"],
   ["/telemetry", "Telemetry"],
   ["/logs", "Logs"],
   ["/login", "Sign in"],

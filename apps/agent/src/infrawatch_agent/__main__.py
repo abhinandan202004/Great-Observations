@@ -20,7 +20,7 @@ import httpx2
 
 from infrawatch_agent import __version__
 from infrawatch_agent.buffer import Buffer, Sample
-from infrawatch_agent.collector import Collector
+from infrawatch_agent.collector import Collector, inventory
 
 HEALTH_BODY = json.dumps({"status": "ok", "service": "agent", "version": __version__}).encode()
 BATCH_SIZE = 500
@@ -112,14 +112,23 @@ def main() -> None:
         os.environ.get("AGENT_BUFFER_PATH", "/var/lib/infrawatch/agent-buffer.sqlite3")
     )
 
+    host = inventory()  # read once: it changes only when the machine does
+
     def post(samples: list[Sample]) -> None:
-        body = {"service": service, "samples": [s._asdict() for s in samples]}
+        body = {
+            "service": service,
+            "attrs": host,
+            "samples": [{**s._asdict(), "attrs": json.loads(s.attrs)} for s in samples],
+        }
         httpx2.post(url, json=body, headers=headers, timeout=10).raise_for_status()
 
     interval = float(os.environ.get("AGENT_INTERVAL_SECONDS", "5"))
     port = int(os.environ.get("HEALTH_PORT", "8000"))
     server = ThreadingHTTPServer(("0.0.0.0", port), HealthHandler)  # noqa: S104  # container listens on all interfaces
 
+    # Created before the delivery thread opens its own connection: two connections setting up a
+    # brand-new file at once (WAL mode, the table) can fail with "database is locked".
+    buffer = Buffer(buffer_path)
     threading.excepthook = stop_process
     threading.Thread(target=server.serve_forever, daemon=True).start()
     threading.Thread(
@@ -128,7 +137,7 @@ def main() -> None:
 
     # PID 1 in a container gets no default SIGTERM handling; exit cleanly so cleanup code runs.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
-    collect_forever(Collector().collect, Buffer(buffer_path), interval)
+    collect_forever(Collector().collect, buffer, interval)
 
 
 if __name__ == "__main__":
