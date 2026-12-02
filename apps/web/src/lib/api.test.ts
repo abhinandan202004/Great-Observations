@@ -22,6 +22,12 @@ it("shows the API's reason for a refusal", async () => {
   await expect(getJson("/incidents")).rejects.toThrow("Only the caller may do this");
 });
 
+it("names the status, not a parse error, when the proxy answers in plain text", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("Internal Server Error", { status: 500 })));
+
+  await expect(getJson("/access-requests")).rejects.toThrow("The API answered 500 for /access-requests");
+});
+
 /** Answers each upload with the next status and body, reporting the body's size as progress. */
 function fakeXhr(...replies: [number, string][]) {
   const sent: unknown[] = [];

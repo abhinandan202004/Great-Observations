@@ -21,6 +21,10 @@ GATED = {
     ("GET", "/dashboard-layout"): Capability.VIEW_TELEMETRY,
     ("PUT", "/dashboard-layout"): Capability.VIEW_TELEMETRY,
     ("GET", "/logs"): Capability.VIEW_INCIDENT_DETAIL,
+    ("GET", "/hosts"): Capability.VIEW_TELEMETRY,
+    ("GET", "/hosts/{name}"): Capability.VIEW_TELEMETRY,
+    ("GET", "/host-health"): Capability.VIEW_TELEMETRY,
+    ("PUT", "/host-health"): Capability.MANAGE_USERS_TEAMS_RULES,
     ("GET", "/access-requests"): Capability.MANAGE_USERS_TEAMS_RULES,
     ("POST", "/access-requests/{request_id}/approve"): Capability.MANAGE_USERS_TEAMS_RULES,
     ("POST", "/access-requests/{request_id}/reject"): Capability.MANAGE_USERS_TEAMS_RULES,
@@ -97,6 +101,7 @@ def _path(template: str) -> str:
         .replace("{version}", "1")
         .replace("{proposal_id}", "5f0c3a7e-1b2d-4c5e-9f00-0123456789ab")
         .replace("{decision}", "approve")
+        .replace("{name}", "demo-host-1")
     )
 
 

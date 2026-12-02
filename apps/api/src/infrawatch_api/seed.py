@@ -90,6 +90,10 @@ RULES = (
         "P3",
         "anomaly",
     ),
+    # Fires for each agent host that stops reporting for a minute: a server that is down.
+    DemoRule(
+        "Host stopped reporting", "demo-host", "cpu_percent", "either", None, 60, "P2", "absence"
+    ),
 )
 
 

@@ -16,6 +16,7 @@ from infrawatch_api import (
     attachments,
     auth,
     drafts,
+    hosts,
     incidents,
     live,
     oncall,
@@ -57,6 +58,7 @@ def create_app() -> FastAPI:
     app.state.jwt_secret = os.environ.get("JWT_SECRET", "")
     app.include_router(telemetry.router)
     app.include_router(otlp.router)
+    app.include_router(hosts.router)
     app.include_router(auth.router)
     app.include_router(accounts.router)
     app.include_router(incidents.router)

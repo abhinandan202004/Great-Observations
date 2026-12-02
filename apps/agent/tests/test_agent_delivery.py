@@ -1,3 +1,5 @@
+import json
+import sqlite3
 import threading
 import time
 from pathlib import Path
@@ -12,7 +14,7 @@ from infrawatch_agent.__main__ import (
     flush,
 )
 from infrawatch_agent.buffer import Buffer, Sample
-from infrawatch_agent.collector import Collector
+from infrawatch_agent.collector import Collector, inventory
 
 
 def samples(n: int, start: int = 0) -> list[Sample]:
@@ -83,16 +85,55 @@ def test_flush_drops_a_batch_the_api_rejects_as_malformed(tmp_path: Path) -> Non
     assert len(buffer) == 0
 
 
-def test_collector_reports_cpu_memory_disk_and_network() -> None:
-    metrics = {s.metric for s in Collector().collect()}
+def test_collector_reports_whole_host_and_labelled_per_disk_readings() -> None:
+    readings = Collector().collect()
+    whole = {s.metric for s in readings if s.attrs == "{}"}
 
-    assert metrics == {
+    assert whole == {
         "cpu_percent",
         "memory_percent",
+        "swap_percent",
         "disk_percent",
         "net_sent_bytes_per_s",
         "net_recv_bytes_per_s",
+        "load1",
+        "load5",
+        "load15",
+        "uptime_seconds",
+        "process_count",
     }
+    root = [s for s in readings if s.metric == "filesystem_used_percent"]
+    assert any(json.loads(s.attrs) == {"mountpoint": "/"} for s in root)
+
+
+def test_inventory_names_the_host_after_otel_conventions(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AGENT_HOST_NAME", "web-7")
+    host = inventory()
+
+    assert host["host.name"] == "web-7"
+    assert int(host["host.cpu.count"]) > 0
+    assert all(isinstance(v, str) for v in host.values())
+
+
+def test_buffer_from_before_labels_is_upgraded_in_place(tmp_path: Path) -> None:
+    path = tmp_path / "old.sqlite3"
+    old = sqlite3.connect(path)
+    old.execute(
+        "CREATE TABLE samples (id INTEGER PRIMARY KEY,"
+        " time TEXT NOT NULL, metric TEXT NOT NULL, value REAL NOT NULL)"
+    )
+    old.execute("INSERT INTO samples (time, metric, value) VALUES ('t0', 'cpu_percent', 1)")
+    old.commit()
+    old.close()
+
+    buffer = Buffer(path)
+    buffer.add([Sample("t1", "filesystem_used_percent", 2.0, '{"mountpoint": "/"}')])
+
+    _, kept = buffer.oldest(10)
+    assert kept == [
+        Sample("t0", "cpu_percent", 1.0, "{}"),
+        Sample("t1", "filesystem_used_percent", 2.0, '{"mountpoint": "/"}'),
+    ]
 
 
 class StopReadingsError(Exception):

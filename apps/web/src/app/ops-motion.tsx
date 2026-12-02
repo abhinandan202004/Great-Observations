@@ -91,7 +91,7 @@ export function SignalStream() {
     };
     const move = (event: PointerEvent) => {
       const card = (event.target as Element).closest<HTMLElement>(
-        'main[data-theme="ops"] :is(.task, .alert-figure, section)',
+        'main[data-theme="ops"] :is(.task, .alert-figure, .host-tile, section)',
       );
       if (!card) return;
       const rect = card.getBoundingClientRect();

@@ -135,10 +135,10 @@ drill_end=$(utc_now)
 wait_for_points_since "${drill_end}"
 
 gap=$(sql "SELECT coalesce(max(gap), 0)::int FROM (
-  SELECT extract(epoch FROM time - lag(time) OVER (ORDER BY time)) AS gap
+  SELECT extract(epoch FROM time - lag(time) OVER (PARTITION BY m.attrs ORDER BY time)) AS gap
   FROM metric_samples m JOIN services s ON s.id = m.service_id
   WHERE s.name = 'demo-host' AND m.metric = 'cpu_percent'
     AND time BETWEEN '${drill_start}'::timestamptz - interval '10 seconds' AND '${drill_end}'
 ) gaps")
-echo "Largest gap between samples across the drill: ${gap} s (limit 12 s)"
+echo "Largest gap between one host's samples across the drill: ${gap} s (limit 12 s)"
 [ "${gap}" -le 12 ]

@@ -11,6 +11,11 @@ export function compose(...args: string[]): string {
   return execFileSync("docker", ["compose", "exec", "-T", ...args], { cwd: ROOT, encoding: "utf8" });
 }
 
+/** Run any Compose command, such as stopping or starting a service, from the repository root. */
+export function composeCommand(...args: string[]): string {
+  return execFileSync("docker", ["compose", ...args], { cwd: ROOT, encoding: "utf8" });
+}
+
 export function sql(statement: string): string {
   return compose("db", "psql", "-U", "postgres", "-d", "infrawatch", "-qtAc", statement).trim();
 }
