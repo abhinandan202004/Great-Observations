@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from infrawatch_core.alerting import Comparator, Rule, firing_since
 from infrawatch_core.anomaly import BASELINE, Direction, anomalous_since
 from infrawatch_worker.events import publish
+from infrawatch_worker.hooks import queue_alert
 
 STALE = timedelta(seconds=60)  # no sample for this long means the data stopped
 CONTEXT = timedelta(minutes=10)  # extra history kept in the snapshot, before the breach
@@ -218,4 +219,8 @@ async def _fire(
             "snapshot": json.dumps(snapshot),
         },
     )
-    return int(inserted.first() is not None)
+    alert_id = inserted.scalar_one_or_none()
+    if alert_id is None:
+        return 0
+    await queue_alert(conn, alert_id, rule, series, samples)
+    return 1

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Chart } from "@/app/telemetry/chart";
+import { Chart } from "@/app/chart";
 import { formatTime, getJson } from "@/lib/api";
 import {
   bytes,
@@ -85,7 +85,7 @@ export function Host() {
       <p>
         <Link href="/infrastructure">All servers</Link>
       </p>
-      <h1>{name}</h1>
+      <h1 className="host-name">{name}</h1>
       {error && <p role="alert">{error}</p>}
       {!detail && !error && <p className="status">Loading…</p>}
 

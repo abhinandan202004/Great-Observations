@@ -15,12 +15,15 @@ from infrawatch_api import (
     accounts,
     attachments,
     auth,
+    channels,
+    dashboards,
     drafts,
     hosts,
     incidents,
     live,
     oncall,
     otlp,
+    query,
     runbooks,
     telemetry,
 )
@@ -59,10 +62,13 @@ def create_app() -> FastAPI:
     app.include_router(telemetry.router)
     app.include_router(otlp.router)
     app.include_router(hosts.router)
+    app.include_router(query.router)
     app.include_router(auth.router)
     app.include_router(accounts.router)
     app.include_router(incidents.router)
     app.include_router(drafts.router)
+    app.include_router(channels.router)
+    app.include_router(dashboards.router)
     app.include_router(oncall.router)
     app.include_router(attachments.router)
     app.include_router(runbooks.router)

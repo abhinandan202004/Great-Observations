@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InfraWatch architecture</title>
+<meta name="description" content="How InfraWatch takes in telemetry, stores it, turns it into alerts and incidents, and shows it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Manrope:wght@400;600;700&family=Silkscreen&display=swap" rel="stylesheet">
+<style>
+/* Hallmark · shape: long document (explainer) · genre: modern-minimal · theme: custom (src/Final theme.png, by request) · nav: anchor index under the head · footer: the decision records
+ * paper: oklch(13% 0.006 155) · accent: oklch(80% 0.18 150) · display: Silkscreen · body: Manrope · data: JetBrains Mono · signature: the system map, every box a real container · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: S, a docs page has no photograph; the map carries the first screen */
+:root {
+  --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.728rem;
+  --text-hero: clamp(2rem, 1rem + 4vw, 4rem);
+  --container: 76rem; --measure: 68ch; --gutter: 32px;
+  --font-display: "Silkscreen", ui-monospace, monospace;
+  --font-body: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-paper: oklch(13% 0.006 155); --color-paper-2: oklch(17.5% 0.006 155);
+  --color-ink: oklch(97% 0.004 155); --color-ink-2: oklch(87% 0.005 155); --color-muted: oklch(72% 0.006 155);
+  --color-rule: oklch(42% 0.006 155); --color-accent: oklch(80% 0.18 150); --color-accent-ink: oklch(16% 0.03 150);
+  --rule: 1px dashed var(--color-rule);
+  color-scheme: dark;
+}
+@media (max-width: 40rem) { :root { --gutter: 16px; } }
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+body {
+  margin: 0;
+  background: var(--color-paper);
+  color: var(--color-ink-2);
+  font: 400 var(--text-md) / 1.6 var(--font-body);
+}
+a { color: var(--color-ink); text-underline-offset: 0.2em; }
+a:hover { text-decoration-color: var(--color-accent); }
+a:active { color: var(--color-accent); }
+::selection { background: var(--color-accent); color: var(--color-accent-ink); }
+html { scrollbar-color: var(--color-rule) var(--color-paper); }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+code { font-family: var(--font-mono); font-size: 0.9em; color: var(--color-ink); }
+
+.wrap { max-inline-size: var(--container); margin-inline: auto; padding-inline: var(--gutter); }
+header.top { border-block-end: var(--rule); }
+header.top .wrap { display: flex; flex-wrap: wrap; gap: var(--space-md) var(--space-lg); align-items: center; justify-content: space-between; padding-block: var(--space-md); }
+.wordmark { font-family: var(--font-display); font-size: var(--text-lg); color: var(--color-ink); text-decoration: none; }
+nav ul { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-lg); margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+nav a { color: var(--color-ink-2); text-decoration: none; }
+nav a:hover { color: var(--color-ink); text-decoration: underline; text-decoration-color: var(--color-accent); }
+
+h1, h2 { text-wrap: balance; font-family: var(--font-display); font-weight: 400; color: var(--color-ink); overflow-wrap: break-word; min-width: 0; line-height: 1.15; }
+h1 { font-size: var(--text-hero); margin: 0 0 var(--space-md); }
+h2 { font-size: var(--text-2xl); margin: 0 0 var(--space-md); }
+h3 { font-size: var(--text-lg); color: var(--color-ink); margin: var(--space-lg) 0 var(--space-xs); }
+p, li { max-inline-size: var(--measure); }
+
+.hero { padding-block: var(--space-2xl) var(--space-xl); display: grid; gap: var(--space-xl); }
+.hero p { font-size: var(--text-lg); margin: 0; }
+
+figure.map { margin: 0; border: var(--rule); padding: var(--space-lg); }
+figure.map svg { display: block; inline-size: 100%; block-size: auto; }
+figure.map figcaption { margin-block-start: var(--space-sm); color: var(--color-muted); font-size: var(--text-sm); }
+.box { fill: var(--color-paper-2); stroke: var(--color-rule); stroke-dasharray: 5 4; }
+.box-key { stroke: var(--color-accent); stroke-dasharray: none; }
+.name { fill: var(--color-ink); font: 600 15px var(--font-body); }
+.note { fill: var(--color-muted); font: 400 12px var(--font-body); }
+.flow { stroke: var(--color-ink-2); stroke-width: 1.5; fill: none; }
+.flow-key { stroke: var(--color-accent); }
+.head { fill: var(--color-ink-2); }
+.head-key { fill: var(--color-accent); }
+.edge { fill: var(--color-muted); font: 400 11px var(--font-mono); }
+
+section.part { border-block-start: var(--rule); padding-block: var(--space-2xl); }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--space-lg) var(--space-xl); }
+.cols > * { min-width: 0; }
+ol.path { margin: 0; padding-inline-start: 1.4em; display: grid; gap: var(--space-sm); }
+ol.path li::marker { font-family: var(--font-mono); color: var(--color-accent); }
+
+table { inline-size: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+th, td { text-align: start; vertical-align: top; padding: var(--space-xs) var(--space-sm); border-block-end: var(--rule); }
+th { color: var(--color-muted); font-weight: 600; }
+td:first-child { font-family: var(--font-mono); color: var(--color-ink); white-space: nowrap; }
+.scroll { overflow-x: auto; }
+
+footer { border-block-start: var(--rule); padding-block: var(--space-xl) var(--space-2xl); font-size: var(--text-sm); }
+footer ul { columns: 2 18rem; padding-inline-start: 1.2em; margin: var(--space-sm) 0 0; }
+footer li { break-inside: avoid; margin-block-end: var(--space-2xs); }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="wordmark" href="#top">InfraWatch</a>
+    <nav aria-label="On this page">
+      <ul>
+        <li><a href="#ingest">Ingest</a></li>
+        <li><a href="#storage">Storage</a></li>
+        <li><a href="#query">Query</a></li>
+        <li><a href="#alerting">Alerting</a></li>
+        <li><a href="#web">Web</a></li>
+        <li><a href="#running">Running it</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="top" class="wrap">
+  <div class="hero">
+    <div>
+      <h1>How InfraWatch works</h1>
+      <p>Telemetry in, one PostgreSQL database in the middle, incidents out.</p>
+    </div>
+    <figure class="map">
+      <svg viewBox="0 0 1000 470" role="img" aria-labelledby="map-title map-desc">
+        <title id="map-title">The InfraWatch system map</title>
+        <desc id="map-desc">Agents, OpenTelemetry senders and the demo app post telemetry to the API. The API writes it to TimescaleDB and serves queries from it. The worker reads TimescaleDB every 15 seconds to raise alert drafts and escalations, and sends queued email to Mailpit every 5 seconds. The web app proxies the browser’s calls to the API, and the API pushes live incident events to the browser over a WebSocket. Attachments are stored in RustFS.</desc>
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 10 5 0 10z"/></marker>
+          <marker id="arrow-key" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head-key" d="M0 0 10 5 0 10z"/></marker>
+        </defs>
+
+        <!-- senders -->
+        <rect class="box" x="10" y="20" width="200" height="74"/>
+        <text class="name" x="26" y="50">Agents ×3</text>
+        <text class="note" x="26" y="72">one per host, SQLite buffer</text>
+        <rect class="box" x="10" y="118" width="200" height="74"/>
+        <text class="name" x="26" y="148">OpenTelemetry senders</text>
+        <text class="note" x="26" y="170">Collector or any SDK</text>
+        <rect class="box" x="10" y="216" width="200" height="74"/>
+        <text class="name" x="26" y="246">Demo app</text>
+        <text class="note" x="26" y="268">checkout, faults on demand</text>
+
+        <!-- api -->
+        <rect class="box box-key" x="330" y="60" width="220" height="190"/>
+        <text class="name" x="346" y="92">API</text>
+        <text class="note" x="346" y="116">FastAPI</text>
+        <text class="note" x="346" y="146">ingest: /ingest, /v1/*</text>
+        <text class="note" x="346" y="168">query, hosts, incidents</text>
+        <text class="note" x="346" y="190">auth, audit, attachments</text>
+        <text class="note" x="346" y="212">WebSocket gateway</text>
+
+        <!-- db -->
+        <rect class="box box-key" x="680" y="60" width="300" height="190"/>
+        <text class="name" x="696" y="92">TimescaleDB</text>
+        <text class="note" x="696" y="116">PostgreSQL 17</text>
+        <text class="note" x="696" y="146">samples, rollups, logs, spans</text>
+        <text class="note" x="696" y="168">hosts, incidents, rules, drafts</text>
+        <text class="note" x="696" y="190">outbox, audit log</text>
+        <text class="note" x="696" y="212">LISTEN/NOTIFY</text>
+
+        <!-- worker, mail, storage -->
+        <rect class="box" x="680" y="330" width="300" height="74"/>
+        <text class="name" x="696" y="360">Worker</text>
+        <text class="note" x="696" y="382">alerts and escalation every 15 s</text>
+        <rect class="box" x="400" y="380" width="200" height="74"/>
+        <text class="name" x="416" y="410">Mailpit</text>
+        <text class="note" x="416" y="432">email; Slack, Teams posts</text>
+        <rect class="box" x="400" y="280" width="200" height="64"/>
+        <text class="name" x="416" y="306">RustFS</text>
+        <text class="note" x="416" y="328">attachments</text>
+
+        <!-- web, browser -->
+        <rect class="box" x="10" y="340" width="200" height="74"/>
+        <text class="name" x="26" y="370">Web</text>
+        <text class="note" x="26" y="392">Next.js, proxies /api</text>
+
+        <!-- flows -->
+        <path class="flow flow-key" d="M210 57 H270 V120 H326" marker-end="url(#arrow-key)"/>
+        <path class="flow flow-key" d="M210 155 H326" marker-end="url(#arrow-key)"/>
+        <path class="flow flow-key" d="M210 253 H270 V190 H326" marker-end="url(#arrow-key)"/>
+        <text class="edge" x="222" y="146">telemetry</text>
+        <path class="flow flow-key" d="M550 140 H676" marker-end="url(#arrow-key)"/>
+        <path class="flow" d="M676 175 H554" marker-end="url(#arrow)"/>
+        <text class="edge" x="584" y="132">write</text>
+        <text class="edge" x="584" y="194">read</text>
+        <path class="flow" d="M830 326 V254" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+        <text class="edge" x="840" y="296">rules, drafts</text>
+        <path class="flow" d="M676 380 H630 V417 H604" marker-end="url(#arrow)"/>
+        <path class="flow" d="M440 250 V276" marker-end="url(#arrow)"/>
+        <path class="flow" d="M210 377 H290 V230 H326" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+        <text class="edge" x="218" y="396">/api, WebSocket</text>
+      </svg>
+      <figcaption>Every box is a container in <code>compose.yaml</code>. Green marks the path telemetry takes.</figcaption>
+    </figure>
+  </div>
+
+  <section class="part" id="ingest" aria-labelledby="ingest-h">
+    <h2 id="ingest-h">Ingest</h2>
+    <div class="cols">
+      <div>
+        <p>Senders post to the API with a Bearer ingest key. Our agent uses <code>/ingest/metrics</code> and <code>/ingest/logs</code>; anything speaking OpenTelemetry uses <code>/v1/metrics</code>, <code>/v1/logs</code> and <code>/v1/traces</code>, as protobuf or JSON.</p>
+        <p>Both routes end in the same insert. There is no broker: a batch is written in the request, and a resent batch stores nothing twice.</p>
+      </div>
+      <div>
+        <h3>The path of one sample</h3>
+        <ol class="path">
+          <li>The agent reads CPU, memory, disk, network and load every 5 s and appends them to its on-disk buffer.</li>
+          <li>It posts the batch, with the host’s inventory, and deletes it once the API answers 200.</li>
+          <li>The API files <code>host.name</code> and every other label in <code>attrs</code>, upserts the host, and inserts the rows.</li>
+          <li>If the API is down, the buffer holds the samples until it is back.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="part" id="storage" aria-labelledby="storage-h">
+    <h2 id="storage-h">Storage</h2>
+    <p>One TimescaleDB database holds everything. A series is its service, metric and labels.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th scope="col">Table</th><th scope="col">Holds</th><th scope="col">Kept</th></tr></thead>
+        <tbody>
+          <tr><td>metric_samples</td><td>Every sample, compressed after a day</td><td>30 days</td></tr>
+          <tr><td>metrics_1m</td><td>Per-minute rollup: avg, min, max, sum, count, last</td><td>90 days</td></tr>
+          <tr><td>metrics_1h</td><td>Per-hour rollup, built from the minute one</td><td>1 year</td></tr>
+          <tr><td>log_entries</td><td>Logs with labels and trace ids</td><td>30 days</td></tr>
+          <tr><td>spans</td><td>Trace spans</td><td>7 days</td></tr>
+          <tr><td>incidents, audit</td><td>Tickets, their events, and every change made</td><td>Forever</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="part" id="query" aria-labelledby="query-h">
+    <h2 id="query-h">Query</h2>
+    <div class="cols">
+      <p><code>/query/metrics</code> aims for about 300 points. The step picks the source: raw samples below a minute, the minute rollup below an hour, the hour rollup above. A month costs no more than an hour.</p>
+      <p>Results group by any label, such as one line per host, and filter by any label. A counter can be read as a per-second rate. A 95th percentile needs raw samples, so it covers at most a day.</p>
+    </div>
+  </section>
+
+  <section class="part" id="alerting" aria-labelledby="alerting-h">
+    <h2 id="alerting-h">Alerting</h2>
+    <div class="cols">
+      <p>Every 15 s the worker checks each rule against the latest data: thresholds, anomalies and hosts that stopped reporting. A breach becomes a draft, one per series, and a P1 or P2 draft is posted to its team’s Slack and Teams channels at once. A person raises the draft as an incident.</p>
+      <p>Incidents carry SLA clocks, on-call rotations and escalation. Email and chat posts go through an outbox table that the worker drains every 5 s, so nothing is lost if the mail server or Slack is down.</p>
+    </div>
+  </section>
+
+  <section class="part" id="web" aria-labelledby="web-h">
+    <h2 id="web-h">Web</h2>
+    <div class="cols">
+      <p>A Next.js app. The browser calls <code>/api/…</code> on the web app, which passes the call to the API, so no cross-origin setup is needed. Sign-in keeps a short access token in memory and the refresh token in an HttpOnly cookie.</p>
+      <p>Incident pages update live: the API sends a Postgres <code>NOTIFY</code> after each change, and its WebSocket gateway forwards the event. A client that missed events replays them by sequence number.</p>
+    </div>
+  </section>
+
+  <section class="part" id="running" aria-labelledby="running-h">
+    <h2 id="running-h">Running it</h2>
+    <p><code>docker compose up -d</code> starts the stack; the <code>migrate</code> container applies the schema first.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th scope="col">Address</th><th scope="col">What answers</th></tr></thead>
+        <tbody>
+          <tr><td>localhost:3000</td><td>The web app (set <code>WEB_PORT</code> to move it)</td></tr>
+          <tr><td>localhost:8000/docs</td><td>The API, with its interactive reference</td></tr>
+          <tr><td>localhost:8025</td><td>Mailpit, every email sent</td></tr>
+          <tr><td>localhost:8080</td><td>The demo app</td></tr>
+          <tr><td>localhost:9001</td><td>RustFS console</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Each choice above is recorded as a decision:</p>
+    <ul>
+      <li><a href="adr/0006-database-timescaledb-and-pgvector.md">TimescaleDB and pgvector</a></li>
+      <li><a href="adr/0008-job-queue-and-outbox-in-postgresql.md">Job queue and outbox in PostgreSQL</a></li>
+      <li><a href="adr/0009-websockets-for-real-time-updates.md">WebSockets for live updates</a></li>
+      <li><a href="adr/0010-event-fan-out-with-listen-notify.md">Event fan-out with LISTEN/NOTIFY</a></li>
+      <li><a href="adr/0011-authentication-and-tokens.md">Authentication and tokens</a></li>
+      <li><a href="adr/0015-python-collector-agent.md">The collector agent and its buffer</a></li>
+      <li><a href="adr/0017-object-storage-rustfs.md">Object storage with RustFS</a></li>
+      <li><a href="adr/0018-otlp-ingest-and-label-model.md">OpenTelemetry ingest and labels</a></li>
+      <li><a href="adr/0019-rollups-retention-and-query-sources.md">Rollups, retention and query sources</a></li>
+      <li><a href="adr/0020-chat-notifications-through-the-outbox.md">Chat notifications through the outbox</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>

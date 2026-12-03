@@ -57,7 +57,8 @@ async def deliver(conn: AsyncConnection, send: Send, sender: str) -> int:
     """Send what is due; return how many went out. Rows stay locked until this transaction ends."""
     rows = await conn.execute(
         text(
-            "SELECT * FROM outbox WHERE sent_at IS NULL AND next_attempt_at <= now() "
+            "SELECT * FROM outbox WHERE channel_id IS NULL AND sent_at IS NULL "
+            "AND next_attempt_at <= now() "
             "ORDER BY id LIMIT :batch FOR UPDATE SKIP LOCKED"
         ),
         {"batch": BATCH},

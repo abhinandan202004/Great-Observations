@@ -79,7 +79,7 @@ export function SignalStream() {
     }
   }, [allowed, paused]);
 
-  // Scramble on hover and a spotlight that follows the pointer over cards, ops pages only.
+  // Scramble button and nav text on hover, observability pages only.
   useEffect(() => {
     if (!allowed || !matchMedia("(hover: hover)").matches) return;
     const ops = () => document.querySelector('main[data-theme="ops"]') !== null;
@@ -89,20 +89,9 @@ export function SignalStream() {
       );
       if (target && ops()) scramble(target);
     };
-    const move = (event: PointerEvent) => {
-      const card = (event.target as Element).closest<HTMLElement>(
-        'main[data-theme="ops"] :is(.task, .alert-figure, .host-tile, section)',
-      );
-      if (!card) return;
-      const rect = card.getBoundingClientRect();
-      card.style.setProperty("--mouse-x", `${event.clientX - rect.left}px`);
-      card.style.setProperty("--mouse-y", `${event.clientY - rect.top}px`);
-    };
     document.addEventListener("pointerover", over);
-    document.addEventListener("pointermove", move, { passive: true });
     return () => {
       document.removeEventListener("pointerover", over);
-      document.removeEventListener("pointermove", move);
     };
   }, [allowed]);
 

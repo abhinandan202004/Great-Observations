@@ -5,7 +5,6 @@ import hmac
 import json
 import math
 from collections.abc import Mapping
-from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
@@ -15,9 +14,8 @@ from pydantic import AwareDatetime, BaseModel, Field, StringConstraints, Validat
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from infrawatch_api import access
 from infrawatch_api.access import require
-from infrawatch_core.policy import Capability, allows
+from infrawatch_core.policy import Capability
 
 router = APIRouter(tags=["telemetry"])
 
@@ -388,127 +386,3 @@ async def metric_series(
             {"sid": sid, "metric": metric, "since": since, "limit": MAX_QUERY_POINTS},
         )
         return [MetricPoint(time=row.time, value=row.value) for row in rows]
-
-
-DASHBOARD_LOGS = 50
-DASHBOARD_RANGE = timedelta(hours=24)
-
-
-class Dashboard(BaseModel):
-    """Everything a service's prebuilt health dashboard shows, in one round trip (G2.1)."""
-
-    metrics: dict[str, list[MetricPoint]]
-    changes: list[ChangeMarker]
-    logs: list[LogLine] | None  # None when the caller's role may not read logs
-
-
-@router.get("/services/{service}/dashboard")
-async def dashboard(
-    service: str,
-    since: AwareDatetime,
-    request: Request,
-    user: Annotated[UUID, Depends(require(Capability.VIEW_TELEMETRY))],
-) -> Dashboard:
-    """Every metric the service reported since ``since``, its change markers and newest logs.
-
-    Each metric keeps at most its newest ``MAX_QUERY_POINTS`` samples, as the series endpoint
-    does; ``since`` may reach back at most a day, which keeps the page inside its 2 s budget.
-    """
-    if datetime.now(UTC) - since > DASHBOARD_RANGE:
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT, "A dashboard covers at most the last 24 hours"
-        )
-    async with request.app.state.engine.connect() as conn:
-        sid = await service_id(conn, service)
-        rows = await conn.execute(
-            text(
-                "SELECT metric, time, value FROM ("
-                "  SELECT metric, time, value,"
-                "  row_number() OVER (PARTITION BY metric ORDER BY time DESC) AS newest FROM ("
-                "    SELECT metric, time_bucket('5 seconds', time) AS time,"
-                "    avg(value) AS value FROM metric_samples"
-                "    WHERE service_id = :sid AND time >= :since GROUP BY 1, 2"
-                "  ) buckets"
-                ") s WHERE newest <= :limit ORDER BY metric, time"
-            ),
-            {"sid": sid, "since": since, "limit": MAX_QUERY_POINTS},
-        )
-        metrics: dict[str, list[MetricPoint]] = {}
-        for row in rows:
-            metrics.setdefault(row.metric, []).append(MetricPoint(time=row.time, value=row.value))
-    readable = allows(await access.load_roles(request, user), Capability.VIEW_INCIDENT_DETAIL)
-    return Dashboard(
-        metrics=metrics,
-        changes=await change_markers(service, since, request),
-        logs=(
-            await search_logs(
-                request,
-                since,
-                until=None,
-                service=service,
-                level=None,
-                q=None,
-                limit=DASHBOARD_LOGS,
-            )
-            if readable
-            else None
-        ),
-    )
-
-
-MAX_PANELS = 24
-
-
-class Panel(BaseModel):
-    service: str = Field(min_length=1, max_length=100)
-    metric: str = Field(min_length=1, max_length=100)
-
-
-class Layout(BaseModel):
-    """A user's own dashboard (G2.2): panels in display order, so rearranging is a reorder."""
-
-    panels: list[Panel] = Field(max_length=MAX_PANELS)
-
-
-@router.get("/dashboard-layout")
-async def get_layout(
-    request: Request, user: Annotated[UUID, Depends(require(Capability.VIEW_TELEMETRY))]
-) -> Layout:
-    async with request.app.state.engine.connect() as conn:
-        panels = await conn.scalar(
-            text("SELECT panels FROM dashboard_layouts WHERE user_id = :user"), {"user": user}
-        )
-    return Layout(panels=panels or [])
-
-
-@router.put("/dashboard-layout")
-async def set_layout(
-    body: Layout,
-    request: Request,
-    user: Annotated[UUID, Depends(require(Capability.VIEW_TELEMETRY))],
-) -> Layout:
-    """Replace the caller's layout: adding, removing and moving panels all save the whole list."""
-    pairs = [(p.service, p.metric) for p in body.panels]
-    if len(set(pairs)) != len(pairs):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "A panel appears twice")
-    async with request.app.state.engine.begin() as conn:
-        known = set(
-            await conn.scalars(
-                text("SELECT name FROM services WHERE name = ANY(:names)"),
-                {"names": list({p.service for p in body.panels})},
-            )
-        )
-        unknown = sorted({p.service for p in body.panels} - known)
-        if unknown:
-            raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_CONTENT, f"Unknown service: {', '.join(unknown)}"
-            )
-        await conn.execute(
-            text(
-                "INSERT INTO dashboard_layouts (user_id, panels) "
-                "VALUES (:user, CAST(:panels AS jsonb)) ON CONFLICT (user_id) "
-                "DO UPDATE SET panels = excluded.panels, updated_at = now()"
-            ),
-            {"user": user, "panels": json.dumps(body.model_dump()["panels"])},
-        )
-    return body
