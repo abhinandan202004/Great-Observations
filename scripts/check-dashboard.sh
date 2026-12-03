@@ -24,7 +24,10 @@ admin=$(token admin)
 as() { local who=$1; shift; curl -s -H "Authorization: Bearer ${who}" "$@"; }
 run=$(date +%s)
 made=()
-cleanup() { for id in "${made[@]}"; do as "${admin}" -X DELETE "${api}/dashboards/${id}" >/dev/null || true; done; }
+cleanup() {
+  for id in "${made[@]}"; do as "${admin}" -X DELETE "${api}/dashboards/${id}" >/dev/null || true; done
+  rm -f "${answer:-}"
+}
 trap cleanup EXIT
 
 echo "G2.1: the prebuilt dashboards are listed, and Host overview's queries answer for demo-host-1"
@@ -51,11 +54,12 @@ echo "Host overview's eight queries, one after another: ${took} ms"
 
 panel() { echo "{\"title\":\"$1\",\"kind\":\"line\",\"queries\":[{\"s\":\"demo-host\",\"m\":\"$1\"}]}"; }
 body() { echo "{\"title\":\"$1\",\"panels\":[$2]}"; }
-save() { # <token> <method> <path> <body>: answer the status, keeping the body in ${reply}
-  status=$(curl -s -o "/tmp/dash.$$" -w '%{http_code}' -X "$2" -H "Authorization: Bearer $1" \
-    "${json[@]}" -d "$4" "${api}$3")
-  reply=$(cat "/tmp/dash.$$"); rm -f "/tmp/dash.$$"
-  echo "${status}"
+# save runs inside $(...), a subshell, so the body goes to a file the script itself can read.
+answer=$(mktemp)
+reply() { cat "${answer}"; }
+save() { # <token> <method> <path> <body>: answer the status; reply prints the body
+  curl -s -o "${answer}" -w '%{http_code}' -X "$2" -H "Authorization: Bearer $1" \
+    "${json[@]}" -d "$4" "${api}$3"
 }
 mine="check-dashboard ${run}"
 cpu=$(panel cpu_percent)
@@ -63,11 +67,11 @@ memory=$(panel memory_percent)
 
 echo "G2.2: a developer builds a dashboard, rearranges it, and the order is kept"
 [ "$(save "${developer}" POST /dashboards "$(body "${mine}" "${cpu},${memory}")")" = 201 ] \
-  || fail "the dashboard was not created: ${reply}"
-id=$(echo "${reply}" | sed -E 's/^\{"id":"([^"]+)".*/\1/')
+  || fail "the dashboard was not created: $(reply)"
+id=$(reply | sed -E 's/^\{"id":"([^"]+)".*/\1/')
 made+=("${id}")
 [ "$(save "${developer}" PUT "/dashboards/${id}" "$(body "${mine}" "${memory},${cpu}")")" = 200 ] \
-  || fail "the panels were not rearranged: ${reply}"
+  || fail "the panels were not rearranged: $(reply)"
 as "${viewer}" "${api}/dashboards/${id}" \
   | grep -q '"can_edit":false,.*"panels":\[{"title":"memory_percent".*{"title":"cpu_percent"' \
   || fail "the rearranged order was not kept, or a viewer was offered to edit it"
@@ -78,7 +82,7 @@ echo "G2.2: only the owner or an Admin changes it, and bad dashboards are refuse
 [ "$(save "${developer}" PUT "/dashboards/${host}" "$(body "Host overview" "${cpu}")")" = 403 ] \
   || fail "a developer changed a prebuilt dashboard"
 [ "$(save "${admin}" PUT "/dashboards/${id}" "$(body "${mine}" "${cpu}")")" = 200 ] \
-  || fail "an Admin could not change a dashboard: ${reply}"
+  || fail "an Admin could not change a dashboard: $(reply)"
 [ "$(save "${developer}" POST /dashboards "$(body "${mine}" "${cpu}")")" = 409 ] \
   || fail "a second dashboard took the same title"
 [ "$(save "${developer}" POST /dashboards "$(body "bad ${run}" '{"title":"x","kind":"pie","queries":[]}')")" = 422 ] \
