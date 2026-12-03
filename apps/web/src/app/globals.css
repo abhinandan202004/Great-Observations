@@ -1,9 +1,8 @@
-/* Hallmark · shape: app screen · genre: modern-minimal · theme: custom (src/theme.jpg, src/service.webp) · redesign: restyle (app screens), full (/, /login, /request-access)
- * paper: oklch(13% 0.006 155) desk, oklch(16% 0.035 265) ops · accent: oklch(80% 0.18 150) · display: Silkscreen (desk heads) · body: Manrope · data: JetBrains Mono
- * nav: kept, one row that wraps · signature: the signal stream band on ops pages, the pixel wordmark on desk · states: loading, empty, error, full (as the screens have them)
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: custom (src/Final theme.png, by request) · redesign: restyle (app screens), full (/, /login, /request-access)
+ * paper: oklch(13% 0.006 155) · accent: oklch(80% 0.18 150) · display: Silkscreen (heads, wordmark) · body: Manrope · data: JetBrains Mono
+ * nav: kept, one row that wraps · signature: the pixel wordmark everywhere, the signal stream band on observability pages · states: loading, empty, error, full (as the screens have them)
  * axes: dark/pixel/chromatic-green · posture: restrained · contrast: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: R, the stream band is decoration the user asked for; kept to one band with a pause control */
-/* Hallmark · dismissed 23 · the ops card accent is an 18rem spotlight under the pointer at 14%, shown only on hover, never a fill */
 @import url("./tokens.css");
 @import url("./base.css");
 
@@ -110,11 +109,6 @@ p {
   font-size: var(--text-lg);
 }
 
-:root:has(main[data-theme="ops"]) .site-nav li:first-child a {
-  font-family: var(--font-body);
-  font-weight: 700;
-}
-
 /* The current page: weight, a heavy underline and the green, never colour alone. */
 .site-nav a[aria-current] {
   color: var(--color-ink);
@@ -173,16 +167,6 @@ button[aria-disabled="true"] {
   color: var(--color-muted);
   background: transparent;
   cursor: not-allowed;
-}
-
-:root:has(main[data-theme="ops"]) button {
-  border-color: var(--color-rule);
-  background: color-mix(in oklab, var(--color-ink) 6%, transparent);
-}
-
-:root:has(main[data-theme="ops"]) button:hover {
-  border-color: var(--color-accent);
-  background: color-mix(in oklab, var(--color-accent) 14%, transparent);
 }
 
 input:not([type="checkbox"], [type="radio"], [type="file"]),
@@ -297,7 +281,7 @@ label {
   white-space: nowrap !important;
 }
 
-/* ---------- Cards: dashed sections on desk, frosted glass on ops ---------- */
+/* ---------- Cards: dashed boxes on every page ---------- */
 
 .task {
   margin-block-end: var(--space-md);
@@ -318,41 +302,12 @@ label {
   margin-block: var(--space-xs);
 }
 
-main[data-theme="ops"] :is(.task, .alert-figure, .host-tile),
-main[data-theme="ops"] > section {
-  position: relative;
-  isolation: isolate;
+/* Observability pages group their content in the same dashed boxes as the ticketing tasks. */
+main[data-theme="ops"] > section,
+main[data-theme="ops"] .alert-figure {
   padding: var(--space-md) var(--space-lg);
-  border: var(--rule-hair) solid var(--color-rule);
+  border: var(--rule-hair) var(--rule-style) var(--color-rule);
   border-radius: var(--radius-card);
-  background:
-    linear-gradient(to bottom, color-mix(in oklab, var(--color-ink) 7%, transparent), transparent 40%),
-    var(--surface-card);
-  backdrop-filter: var(--blur);
-  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--color-ink) 12%, transparent);
-}
-
-/* The pointer spotlight (modern-web-guidance: interactive-content-reveal); only opacity animates. */
-main[data-theme="ops"] :is(.task, .alert-figure, .host-tile)::before,
-main[data-theme="ops"] > section::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: radial-gradient(
-    18rem circle at var(--mouse-x, 50%) var(--mouse-y, 0%),
-    color-mix(in oklab, var(--color-accent) 14%, transparent),
-    transparent 70%
-  );
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--dur-short) var(--ease-out);
-}
-
-main[data-theme="ops"] :is(.task, .alert-figure, .host-tile):hover::before,
-main[data-theme="ops"] > section:hover::before {
-  opacity: 1;
 }
 
 main[data-theme="ops"] > section h2 {
@@ -389,7 +344,7 @@ main[data-theme="ops"] > section h2 {
   }
 }
 
-/* ---------- The signal stream band (ops only) ---------- */
+/* ---------- The signal stream band (observability pages) ---------- */
 
 .signal-stream {
   display: none;
@@ -411,17 +366,17 @@ main[data-theme="ops"] > section h2 {
 
 .ribbon-band {
   fill: none;
-  stroke: var(--color-accent);
+  stroke: var(--color-ink);
   stroke-width: 26;
-  stroke-opacity: 0.12;
+  stroke-opacity: 0.06;
   stroke-linecap: round;
 }
 
 .ribbon-edge {
   fill: none;
-  stroke: var(--color-accent);
+  stroke: var(--color-rule);
   stroke-width: 1.2;
-  stroke-opacity: 0.45;
+  stroke-dasharray: 4 4;
 }
 
 .ribbon-core {
@@ -433,7 +388,7 @@ main[data-theme="ops"] > section h2 {
 
 .ring circle {
   fill: var(--color-paper);
-  stroke: var(--color-accent);
+  stroke: var(--color-ink);
   stroke-width: 2.5;
 }
 
@@ -468,7 +423,7 @@ main[data-theme="ops"] > section h2 {
 }
 
 .tick-mark {
-  fill: var(--color-accent);
+  fill: var(--color-ink-2);
   fill-opacity: 0.55;
 }
 
@@ -711,7 +666,7 @@ progress {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
   gap: var(--space-md);
-  margin: 0;
+  margin: var(--space-md) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -724,12 +679,17 @@ progress {
   border-radius: var(--radius-card);
 }
 
-/* As specific as the ops card rule and after it, so its border shorthand does not reset these. */
 main .host-tile[data-health] { border-inline-start-width: 4px; }
 main .host-tile[data-health="ok"] { border-inline-start-color: var(--color-success); }
 main .host-tile[data-health="warning"] { border-inline-start-color: var(--color-warn); }
 main .host-tile:is([data-health="critical"], [data-health="down"]) {
   border-inline-start-color: var(--color-error);
+}
+
+/* Server names are case-sensitive identifiers: the data face, never the all-caps pixel face. */
+.host-name {
+  font-family: var(--font-mono);
+  font-weight: 600;
 }
 
 .host-tile h2 {
@@ -857,6 +817,59 @@ th[aria-sort="descending"] .sort-icon {
 .chart-grid figcaption {
   color: var(--color-muted);
   font-size: var(--text-sm);
+}
+
+/* ---------- Explore: queries, series and the time range ---------- */
+
+/* Inside a dashed section, a query is set off by a rule, never a second box. */
+.query-row,
+.series-toggles {
+  margin: var(--space-md) 0 0;
+  padding: var(--space-md) 0 0;
+  border: 0;
+  border-block-start: var(--rule-hair) var(--rule-style) var(--color-rule);
+  min-inline-size: 0;
+}
+
+.query-row legend,
+.series-toggles legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.filters label.check,
+label.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-block-size: var(--control);
+}
+
+.series-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2xs) var(--space-lg);
+}
+
+.series-toggles legend {
+  margin-block-end: var(--space-xs);
+}
+
+/* The series' colour beside its name: identity is the name, the colour repeats it. */
+.swatch {
+  inline-size: 0.9em;
+  block-size: 0.9em;
+  flex: none;
+  background: var(--swatch);
+}
+
+.time-picker [role="alert"] {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.chart {
+  min-inline-size: 0;
 }
 
 /* ---------- Reading pages: home, sign in, request access (desk) ---------- */
@@ -1002,4 +1015,76 @@ th[aria-sort="descending"] .sort-icon {
   block-size: 0.75em;
   background: currentColor;
   clip-path: polygon(20% 0, 50% 30%, 80% 0, 100% 20%, 70% 50%, 100% 80%, 80% 100%, 50% 70%, 20% 100%, 0 80%, 30% 50%, 0 20%);
+}
+
+/* ---------- Confirmation dialog ---------- */
+dialog {
+  max-inline-size: min(32rem, calc(100vw - 2 * var(--space-md)));
+  padding: var(--space-lg);
+  border: var(--rule-hair) dashed var(--color-rule);
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+dialog h1 {
+  font-size: var(--text-lg);
+  margin-block: 0 var(--space-sm);
+}
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: color-mix(in oklch, var(--color-paper) 80%, transparent);
+}
+
+/* ---------- Dashboards ---------- */
+.panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  gap: var(--space-md);
+}
+.panel {
+  container-type: inline-size;
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--space-md);
+  border: var(--rule-hair) dashed var(--color-rule);
+}
+.panel h2 {
+  font-size: var(--text-md);
+  margin-block: 0 var(--space-sm);
+}
+.stats,
+.gauges {
+  display: grid;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stats li,
+.gauges li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-xs) var(--space-sm);
+}
+.stats strong,
+.gauges strong {
+  font-family: var(--font-mono);
+  font-size: var(--text-xl);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
+}
+@container (inline-size > 20rem) {
+  .stats li:only-child strong {
+    font-size: var(--text-2xl);
+    font-variant-numeric: tabular-nums;
+  }
+}
+meter {
+  inline-size: 100%;
+  block-size: 0.75rem;
+  accent-color: var(--color-accent);
 }

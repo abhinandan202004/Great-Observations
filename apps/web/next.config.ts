@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   // The browser reaches the API through the web app, so no CORS setup is needed.
   // shortcut: API_URL is read at build time and fixed in the image;
   // proxy in a route handler instead if one image must serve several environments.
+  // The telemetry page grew into the explorer (O3).
+  redirects: async () => [{ source: "/telemetry", destination: "/explore", permanent: true }],
   rewrites: async () => [
     {
       source: "/api/:path*",

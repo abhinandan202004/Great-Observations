@@ -1,4 +1,4 @@
-import type { Point } from "@/app/telemetry/chart";
+import type { Point } from "@/app/chart";
 
 /** An alert and the metric points frozen when it first fired. */
 export type FiredAlert = {

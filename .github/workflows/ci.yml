@@ -90,7 +90,9 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Configure from the example environment only (G0.1)
-        run: cp .env.example .env
+        run: |
+          cp .env.example .env
+          echo WEBHOOK_ALLOW_HOSTS=hook-sink >> .env
 
       - name: Pull and build images
         run: |
@@ -132,7 +134,7 @@ jobs:
       - name: Anomalies are flagged with no threshold, by rule or automatically; threshold proposals need approval (G2.4)
         run: bash scripts/check-anomaly.sh
 
-      - name: One request serves a service's dashboard within budget, logs only to roles that may read them (G2.1)
+      - name: Prebuilt dashboards answer within budget; shared dashboards keep their order and owner (G2.1, G2.2)
         run: bash scripts/check-dashboard.sh
 
       - name: OpenTelemetry metrics, logs and traces are ingested over OTLP, per-host series alert on their own (O1)
@@ -141,8 +143,14 @@ jobs:
       - name: Every agent host shows its health; a stopped one turns down and fires its own draft (O2)
         run: bash scripts/check-hosts.sh
 
+      - name: Metric queries group, filter, rate and read long ranges from the rollups (O3)
+        run: bash scripts/check-query.sh
+
       - name: Email goes out per major event with the on-call in CC (G4.3, G4.4, G4.5, G4.7)
         run: bash scripts/check-notifications.sh
+
+      - name: P1/P2 alerts post to the team's Slack and Teams channels (O6a)
+        run: bash scripts/check-channels.sh
 
       - name: Unacknowledged incidents escalate along the rotation (G4.6)
         run: bash scripts/check-escalation.sh

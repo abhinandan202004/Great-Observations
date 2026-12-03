@@ -1,6 +1,6 @@
 # 0014. Defer the full dashboard builder to Phase 3
 
-- **Status:** Accepted
+- **Status:** Superseded by [0021](0021-shared-dashboards.md)
 - **Date:** 2026-11-09
 
 ## Context

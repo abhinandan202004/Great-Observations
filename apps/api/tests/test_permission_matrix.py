@@ -17,14 +17,19 @@ GATED = {
     ("GET", "/services/{service}/metrics"): Capability.VIEW_TELEMETRY,
     ("GET", "/services/{service}/changes"): Capability.VIEW_TELEMETRY,
     ("GET", "/services/{service}/metrics/{metric}"): Capability.VIEW_TELEMETRY,
-    ("GET", "/services/{service}/dashboard"): Capability.VIEW_TELEMETRY,
-    ("GET", "/dashboard-layout"): Capability.VIEW_TELEMETRY,
-    ("PUT", "/dashboard-layout"): Capability.VIEW_TELEMETRY,
+    # Changing or deleting one also needs its owner or an Admin: tests/test_dashboards.py.
+    ("GET", "/dashboards"): Capability.VIEW_TELEMETRY,
+    ("POST", "/dashboards"): Capability.VIEW_TELEMETRY,
+    ("GET", "/dashboards/{dashboard_id}"): Capability.VIEW_TELEMETRY,
+    ("PUT", "/dashboards/{dashboard_id}"): Capability.VIEW_TELEMETRY,
+    ("DELETE", "/dashboards/{dashboard_id}"): Capability.VIEW_TELEMETRY,
     ("GET", "/logs"): Capability.VIEW_INCIDENT_DETAIL,
     ("GET", "/hosts"): Capability.VIEW_TELEMETRY,
     ("GET", "/hosts/{name}"): Capability.VIEW_TELEMETRY,
     ("GET", "/host-health"): Capability.VIEW_TELEMETRY,
     ("PUT", "/host-health"): Capability.MANAGE_USERS_TEAMS_RULES,
+    ("GET", "/query/metrics"): Capability.VIEW_TELEMETRY,
+    ("GET", "/query/labels"): Capability.VIEW_TELEMETRY,
     ("GET", "/access-requests"): Capability.MANAGE_USERS_TEAMS_RULES,
     ("POST", "/access-requests/{request_id}/approve"): Capability.MANAGE_USERS_TEAMS_RULES,
     ("POST", "/access-requests/{request_id}/reject"): Capability.MANAGE_USERS_TEAMS_RULES,
@@ -46,6 +51,11 @@ GATED = {
     ("GET", "/threshold-proposals"): Capability.MANAGE_USERS_TEAMS_RULES,
     ("POST", "/alert-rules/{rule_id}/proposals"): Capability.MANAGE_USERS_TEAMS_RULES,
     ("POST", "/threshold-proposals/{proposal_id}/{decision}"): Capability.MANAGE_USERS_TEAMS_RULES,
+    ("GET", "/notification-channels"): Capability.MANAGE_USERS_TEAMS_RULES,
+    ("POST", "/notification-channels"): Capability.MANAGE_USERS_TEAMS_RULES,
+    ("PATCH", "/notification-channels/{channel_id}"): Capability.MANAGE_USERS_TEAMS_RULES,
+    ("DELETE", "/notification-channels/{channel_id}"): Capability.MANAGE_USERS_TEAMS_RULES,
+    ("POST", "/notification-channels/{channel_id}/test"): Capability.MANAGE_USERS_TEAMS_RULES,
     ("GET", "/oncall"): Capability.VIEW_INCIDENT_DETAIL,
     ("GET", "/incidents/{incident_id}/attachments"): Capability.VIEW_INCIDENT_DETAIL,
     ("GET", "/attachments/{attachment_id}/file"): Capability.VIEW_INCIDENT_DETAIL,
@@ -102,6 +112,8 @@ def _path(template: str) -> str:
         .replace("{proposal_id}", "5f0c3a7e-1b2d-4c5e-9f00-0123456789ab")
         .replace("{decision}", "approve")
         .replace("{name}", "demo-host-1")
+        .replace("{channel_id}", "5f0c3a7e-1b2d-4c5e-9f00-0123456789ab")
+        .replace("{dashboard_id}", "5f0c3a7e-1b2d-4c5e-9f00-0123456789ab")
     )
 
 

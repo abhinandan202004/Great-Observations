@@ -143,7 +143,7 @@ export default function InfrastructurePage() {
           {shown.map((host) => (
             <li key={host.name}>
               <article className="host-tile" data-health={host.status}>
-                <h2>
+                <h2 className="host-name">
                   <Link className="card-link" href={hostPath(host.name)}>
                     {host.name}
                   </Link>

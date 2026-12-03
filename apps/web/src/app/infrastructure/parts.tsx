@@ -1,4 +1,4 @@
-import type { Point } from "@/app/telemetry/chart";
+import type { Point } from "@/app/chart";
 import { HEALTH, type Health } from "@/lib/hosts";
 
 /** The health in words; the colour only repeats what the word says. */
