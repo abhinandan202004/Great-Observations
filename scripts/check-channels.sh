@@ -80,7 +80,9 @@ rule() { # <severity>
 }
 rules+=("$(rule P1)")
 wait_for_post 60 "/slack.*P1 alert: check-channels P1 ${run}" 1
-wait_for_post 30 "/teams.*AdaptiveCard.*P1 alert: check-channels P1 ${run}" 1
+wait_for_post 30 "/teams.*P1 alert: check-channels P1 ${run}" 1
+# Postgres jsonb reorders keys, so the card's type is checked apart from its title.
+docker logs hook-sink 2>/dev/null | grep "/teams.*P1 alert: check-channels P1 ${run}" \n  | grep -q '"type": "AdaptiveCard"' || fail "the Teams post is not an Adaptive Card"
 
 echo "A P3 alert posts nothing"
 rules+=("$(rule P3)")
