@@ -99,6 +99,8 @@ services:
       DATABASE_URL: postgresql+asyncpg://infrawatch_app:${DB_APP_PASSWORD}@db:5432/infrawatch
       INGEST_API_KEYS: ${AGENT_INGEST_KEY:?copy .env.example to .env},${DEMO_APP_INGEST_KEY:?copy .env.example to .env}
       CHANGE_WEBHOOK_SECRET: ${CHANGE_WEBHOOK_SECRET:?copy .env.example to .env}
+      # Extra webhook hosts, allowed over http too: for test sinks only, never in production.
+      WEBHOOK_ALLOW_HOSTS: ${WEBHOOK_ALLOW_HOSTS:-}
       JWT_SECRET: ${JWT_SECRET:?copy .env.example to .env}
       DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:?copy .env.example to .env}
       WEB_URL: http://localhost:${WEB_PORT:-3000}

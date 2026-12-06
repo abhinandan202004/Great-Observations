@@ -1,4 +1,4 @@
-import type { Point } from "@/app/telemetry/chart";
+import type { Point } from "@/app/chart";
 import type { LogLine } from "./attachments";
 
 export type Health = "ok" | "warning" | "critical" | "down";

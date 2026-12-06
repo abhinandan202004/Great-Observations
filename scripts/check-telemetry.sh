@@ -93,7 +93,7 @@ refused=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8000/i
 
 echo "Web: the chart and log pages load, and the browser's API route reaches the API"
 web="http://$(docker compose port web 3000)"
-curl -fsS -o /dev/null "${web}/telemetry"
+curl -fsS -o /dev/null "${web}/explore"
 curl -fsS -o /dev/null "${web}/logs"
 services=$(curl -fsS -H "Authorization: Bearer ${token}" "${web}/api/services")
 # The seeded services, at least: OpenTelemetry senders may have registered more.

@@ -1,4 +1,4 @@
-import type { Point } from "@/app/telemetry/chart";
+import type { Point } from "@/app/chart";
 
 type Base = {
   id: string;

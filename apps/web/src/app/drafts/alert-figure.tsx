@@ -1,7 +1,7 @@
 "use client";
 
 import { describe, type FiredAlert } from "@/lib/drafts";
-import { Chart, type Point } from "../telemetry/chart";
+import { Chart, type Point } from "../chart";
 
 /** Frozen metric points as a chart, a caption saying what they show, and the points as a table. */
 export function PointsFigure(props: { label: string; caption: string; points: Point[] }) {

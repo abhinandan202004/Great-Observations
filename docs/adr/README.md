@@ -17,10 +17,14 @@ This directory holds one record per significant decision, following the format d
 | [0011](0011-authentication-and-tokens.md) | Authentication and tokens | Accepted |
 | [0012](0012-immutable-audit-log.md) | Immutable audit log | Accepted |
 | [0013](0013-standalone-ticketing-with-optional-servicenow-sync.md) | Standalone ticketing with optional ServiceNow synchronisation | Accepted |
-| [0014](0014-defer-full-dashboard-builder.md) | Defer the full dashboard builder to Phase 3 | Accepted |
+| [0014](0014-defer-full-dashboard-builder.md) | Defer the full dashboard builder to Phase 3 | Superseded by 0021 |
 | [0015](0015-python-collector-agent.md) | Python collector agent with a bounded on-disk buffer | Accepted |
 | [0016](0016-continuous-integration-and-container-builds.md) | Continuous integration and container builds | Accepted |
 | [0017](0017-object-storage-rustfs.md) | Object storage with RustFS | Accepted |
+| [0018](0018-otlp-ingest-and-label-model.md) | OpenTelemetry ingest and the label model | Accepted |
+| [0019](0019-rollups-retention-and-query-sources.md) | Rollups, retention and query sources | Accepted |
+| [0020](0020-chat-notifications-through-the-outbox.md) | Chat notifications through the outbox | Accepted |
+| [0021](0021-shared-dashboards.md) | Shared dashboards built from explorer queries | Accepted |
 
 ## Template
 

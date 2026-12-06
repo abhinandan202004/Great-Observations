@@ -15,7 +15,8 @@ const TICKETING = [
 
 const OBSERVABILITY = [
   ["/infrastructure", "Infrastructure", "Every server's health, and each one in detail."],
-  ["/telemetry", "Telemetry", "Metrics per service, with deploys marked."],
+  ["/explore", "Explore", "Chart any metric by host or label, over any range."],
+  ["/dashboards", "Dashboards", "Saved panels of metrics, shared with everyone."],
   ["/logs", "Logs", "Search and filter what services wrote."],
   ["/drafts", "Drafts", "Alerts waiting to become incidents."],
   [
@@ -23,6 +24,7 @@ const OBSERVABILITY = [
     "Alert rules",
     "Thresholds, anomaly rules and proposals.",
   ],
+  ["/admin/channels", "Chat channels", "Slack and Teams channels paged for P1 and P2 alerts."],
 ] as const;
 
 function Links({

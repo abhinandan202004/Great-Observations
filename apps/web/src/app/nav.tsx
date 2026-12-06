@@ -10,12 +10,14 @@ const LINKS = [
   ["/oncall", "On-call"],
   ["/runbooks", "Runbooks"],
   ["/infrastructure", "Infrastructure"],
-  ["/telemetry", "Telemetry"],
+  ["/explore", "Explore"],
+  ["/dashboards", "Dashboards"],
   ["/logs", "Logs"],
   ["/login", "Sign in"],
   ["/admin/access-requests", "Access requests"],
   ["/admin/sla", "SLA policy"],
   ["/admin/alert-rules", "Alert rules"],
+  ["/admin/channels", "Chat channels"],
 ] as const;
 
 /** The primary links; the one for the current page, or the section it is in, is marked. */
