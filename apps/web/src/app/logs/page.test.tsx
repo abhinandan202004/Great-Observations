@@ -8,6 +8,11 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace, push: vi.fn() }),
   usePathname: () => "/logs",
 }));
+// A page of three lines, so "Load older" needs no two hundred rows to appear.
+vi.mock("@/lib/logs", async (original) => ({
+  ...(await original<typeof import("@/lib/logs")>()),
+  PAGE: 3,
+}));
 vi.mock("@/app/chart", () => ({
   SeriesChart: (props: { label: string }) => <p>{props.label}</p>,
 }));
@@ -81,6 +86,9 @@ describe("LogsExplorer", () => {
     expect(detail.hidden).toBe(false);
     expect(within(detail).getByText("host.name")).toBeDefined();
     expect(within(detail).getByText("web-1")).toBeDefined();
+    expect(
+      within(detail).getByRole("link", { name: "4bf92f3577b34da6a3ce929d0e0e4736" }).getAttribute("href"),
+    ).toBe("/traces/4bf92f3577b34da6a3ce929d0e0e4736");
     fireEvent.click(within(detail).getByRole("button", { name: "Show this trace’s logs" }));
     expect(lastUrl().get("q")).toBe("4bf92f3577b34da6a3ce929d0e0e4736");
   });
@@ -101,19 +109,18 @@ describe("LogsExplorer", () => {
 
   it("loads the older page from the last line shown", async () => {
     search = "";
-    const page = Array.from({ length: 200 }, (_, i) =>
-      line(`l${i}`, new Date(Date.UTC(2026, 11, 11, 12, 0, 200 - i)).toISOString()),
+    const page = Array.from({ length: 3 }, (_, i) =>
+      line(`l${i}`, new Date(Date.UTC(2026, 11, 11, 12, 0, 3 - i)).toISOString()),
     );
     const sent = stubApi([page, [line("older", "2026-12-11T11:00:00Z")]]);
     render(<LogsExplorer />);
 
-    // Two hundred rows render slowly beside the rest of the suite.
-    fireEvent.click(await screen.findByRole("button", { name: "Load older" }, { timeout: 5000 }));
-    await waitFor(() => expect(messages()).toContain("checkout failed older"), { timeout: 5000 });
+    fireEvent.click(await screen.findByRole("button", { name: "Load older" }));
+    await waitFor(() => expect(messages()).toContain("checkout failed older"));
     const asked = sent.filter((u) => u.pathname === "/logs").at(-1)!.searchParams;
-    expect(asked.get("before")).toBe(`${page[199].time},l199`);
+    expect(asked.get("before")).toBe(`${page[2].time},l2`);
     expect(screen.queryByRole("button", { name: "Load older" })).toBeNull();
-  }, 15_000);
+  });
 
   it("tails: asks for lines after the newest one and puts them on top", async () => {
     search = "tail=1";

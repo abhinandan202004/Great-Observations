@@ -1,11 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useState } from "react";
 import type { LogLine } from "@/lib/logs";
 
 /** One line, and below it the row its time button discloses: the whole message, its ids and
  * every attribute. The message is cut to one line, so the detail row is where it shows whole. */
-export function LogRow(props: { line: LogLine; onTrace: (traceId: string) => void }) {
+export function LogRow(props: { line: LogLine; onTrace?: (traceId: string) => void }) {
   const { line } = props;
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -44,10 +45,14 @@ export function LogRow(props: { line: LogLine; onTrace: (traceId: string) => voi
               <div>
                 <dt>Trace ID</dt>
                 <dd>
-                  <code>{line.trace_id}</code>{" "}
-                  <button type="button" onClick={() => props.onTrace(line.trace_id!)}>
-                    Show this trace’s logs
-                  </button>
+                  <Link href={`/traces/${line.trace_id}`}>
+                    <code>{line.trace_id}</code>
+                  </Link>{" "}
+                  {props.onTrace && (
+                    <button type="button" onClick={() => props.onTrace!(line.trace_id!)}>
+                      Show this trace’s logs
+                    </button>
+                  )}
                 </dd>
               </div>
             )}

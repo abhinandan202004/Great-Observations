@@ -18,6 +18,9 @@ def main() -> None:
         "infrawatch_api.main:app",
         host=os.environ.get("API_HOST", "0.0.0.0"),  # noqa: S104  # container listens on all interfaces
         port=int(os.environ.get("API_PORT", "8000")),
+        # Outlive the web proxy's idle keep-alive (5 s), or it reuses a socket we just closed:
+        # ECONNRESET, "Failed to fetch" in the browser.
+        timeout_keep_alive=75,
     )
 
 

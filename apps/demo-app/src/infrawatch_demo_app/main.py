@@ -20,7 +20,7 @@ from pydantic import BaseModel
 
 from infrawatch_demo_app import __version__
 from infrawatch_demo_app.faults import FaultActiveError, Faults
-from infrawatch_demo_app.telemetry import Reporter
+from infrawatch_demo_app.telemetry import Checkout, Reporter, new_ids
 
 REQUESTS_PER_SECOND = 5
 REPORT_SECONDS = 5.0
@@ -49,11 +49,16 @@ async def checkout(app: FastAPI) -> tuple[bool, str]:
     """Handle one checkout, including its call to the simulated payment-gateway."""
     fault = app.state.faults.active()
     correlation_id = uuid4().hex
-    started = time.perf_counter()
+    trace_id, span_id = new_ids()
     # Simulation only, not security: random is the right tool.
+    started = time.time_ns()
+    await asyncio.sleep(random.uniform(0.001, 0.004))  # noqa: S311 - the handler's own work
+    pay_started = time.time_ns()
     await asyncio.sleep(random.uniform(0.02, 0.06) + EXTRA_LATENCY_SECONDS.get(fault, 0.0))  # noqa: S311
+    pay_ended = time.time_ns()
     ok = random.random() >= ERROR_RATE.get(fault, 0.005)  # noqa: S311
-    app.state.reporter.record((time.perf_counter() - started) * 1000, ok, correlation_id)
+    done = Checkout(started, pay_started, pay_ended, time.time_ns(), ok, trace_id, span_id)
+    app.state.reporter.record(done, correlation_id)
     return ok, correlation_id
 
 

@@ -25,6 +25,7 @@ This directory holds one record per significant decision, following the format d
 | [0019](0019-rollups-retention-and-query-sources.md) | Rollups, retention and query sources | Accepted |
 | [0020](0020-chat-notifications-through-the-outbox.md) | Chat notifications through the outbox | Accepted |
 | [0021](0021-shared-dashboards.md) | Shared dashboards built from explorer queries | Accepted |
+| [0022](0022-traces-and-apm-from-raw-spans.md) | Traces and APM read straight from raw spans | Accepted |
 
 ## Template
 

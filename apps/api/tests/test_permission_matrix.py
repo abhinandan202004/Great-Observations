@@ -26,6 +26,11 @@ GATED = {
     ("GET", "/logs"): Capability.VIEW_INCIDENT_DETAIL,
     ("GET", "/logs/histogram"): Capability.VIEW_INCIDENT_DETAIL,
     ("GET", "/logs/facets"): Capability.VIEW_INCIDENT_DETAIL,
+    ("GET", "/traces"): Capability.VIEW_TELEMETRY,
+    ("GET", "/traces/{trace_id}"): Capability.VIEW_TELEMETRY,
+    ("GET", "/apm/services"): Capability.VIEW_TELEMETRY,
+    ("GET", "/apm/services/{service}"): Capability.VIEW_TELEMETRY,
+    ("GET", "/apm/map"): Capability.VIEW_TELEMETRY,
     ("GET", "/hosts"): Capability.VIEW_TELEMETRY,
     ("GET", "/hosts/{name}"): Capability.VIEW_TELEMETRY,
     ("GET", "/host-health"): Capability.VIEW_TELEMETRY,
@@ -116,6 +121,7 @@ def _path(template: str) -> str:
         .replace("{name}", "demo-host-1")
         .replace("{channel_id}", "5f0c3a7e-1b2d-4c5e-9f00-0123456789ab")
         .replace("{dashboard_id}", "5f0c3a7e-1b2d-4c5e-9f00-0123456789ab")
+        .replace("{trace_id}", "4bf92f3577b34da6a3ce929d0e0e4736")
     )
 
 
