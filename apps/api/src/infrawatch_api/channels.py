@@ -1,10 +1,13 @@
-"""Slack and Teams channels per team: P1/P2 alerts are posted to them as they fire.
+"""Slack, Teams and generic webhook channels per team: alerts at or above each channel's
+minimum severity are posted to them as they fire.
 
-Webhook URLs are secrets, so only Admins see this, and only masked.
+Webhook URLs are secrets, so only Admins see this, and only masked. A generic webhook also gets a
+signing secret, shown once when the channel is made.
 """
 
 import json
 import os
+import secrets
 from datetime import datetime
 from typing import Annotated
 from uuid import UUID, uuid4
@@ -18,13 +21,14 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from infrawatch_api.access import require
 from infrawatch_api.audit import record
 from infrawatch_core.chat import ChatKind, Page, mask, payload, url_problem
+from infrawatch_core.lifecycle import Severity
 from infrawatch_core.policy import Capability
 
 router = APIRouter(tags=["alerting"])
 ADMIN = Depends(require(Capability.MANAGE_USERS_TEAMS_RULES))
 
 LIST = (
-    "SELECT c.id, c.team_id, t.name AS team, c.name, c.kind, c.url, c.enabled, "
+    "SELECT c.id, c.team_id, t.name AS team, c.name, c.kind, c.url, c.enabled, c.min_severity, "
     "last.sent_at AS last_sent_at, last.last_error FROM notification_channels c "
     "JOIN teams t ON t.id = c.team_id LEFT JOIN LATERAL (SELECT o.sent_at, o.last_error "
     "FROM outbox o WHERE o.channel_id = c.id ORDER BY o.id DESC LIMIT 1) last ON true"
@@ -39,8 +43,13 @@ class Channel(BaseModel):
     kind: ChatKind
     url: str  # masked
     enabled: bool
+    min_severity: Severity  # pages for this severity and worse
     last_sent_at: datetime | None
     last_error: str | None  # the newest post's error, while it is still being retried
+
+
+class NewChannel(Channel):
+    secret: str | None  # a webhook's signing secret: in this answer only, never again
 
 
 class ChannelIn(BaseModel):
@@ -48,11 +57,13 @@ class ChannelIn(BaseModel):
     name: str = Field(min_length=1, max_length=80)
     kind: ChatKind
     url: str = Field(min_length=1, max_length=2000)
+    min_severity: Severity = Severity.P2
 
 
 class ChannelChange(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=80)
     enabled: bool | None = None
+    min_severity: Severity | None = None
     url: str | None = Field(default=None, min_length=1, max_length=2000)
 
 
@@ -61,6 +72,14 @@ def _check_url(kind: ChatKind, url: str) -> None:
     problem = url_problem(kind, url, extra)
     if problem:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, problem)
+
+
+def _pages_for(minimum: Severity) -> str:
+    return (
+        "P1 alerts, as they fire"
+        if minimum is Severity.P1
+        else (f"P1 to {minimum} alerts, as they fire")
+    )
 
 
 async def _one(conn: AsyncConnection, channel_id: UUID) -> Channel:
@@ -78,8 +97,11 @@ async def list_channels(request: Request) -> list[Channel]:
 
 
 @router.post("/notification-channels", status_code=status.HTTP_201_CREATED)
-async def add_channel(body: ChannelIn, request: Request, actor: Annotated[UUID, ADMIN]) -> Channel:
+async def add_channel(
+    body: ChannelIn, request: Request, actor: Annotated[UUID, ADMIN]
+) -> NewChannel:
     _check_url(body.kind, body.url)
+    secret = secrets.token_urlsafe(32) if body.kind is ChatKind.WEBHOOK else None
     async with request.app.state.engine.begin() as conn:
         if (
             await conn.scalar(text("SELECT 1 FROM teams WHERE id = :id"), {"id": body.team_id})
@@ -89,10 +111,11 @@ async def add_channel(body: ChannelIn, request: Request, actor: Annotated[UUID, 
         try:
             channel_id = await conn.scalar(
                 text(
-                    "INSERT INTO notification_channels (team_id, name, kind, url) "
-                    "VALUES (:team_id, :name, :kind, :url) RETURNING id"
+                    "INSERT INTO notification_channels "
+                    "(team_id, name, kind, url, min_severity, secret) "
+                    "VALUES (:team_id, :name, :kind, :url, :min_severity, :secret) RETURNING id"
                 ),
-                body.model_dump(),
+                {**body.model_dump(), "secret": secret},
             )
         except IntegrityError as error:
             raise HTTPException(
@@ -104,9 +127,15 @@ async def add_channel(body: ChannelIn, request: Request, actor: Annotated[UUID, 
             action="channel.create",
             target_type="notification_channel",
             target_id=str(channel_id),
-            detail={"team_id": str(body.team_id), "name": body.name, "kind": body.kind},
+            detail={
+                "team_id": str(body.team_id),
+                "name": body.name,
+                "kind": body.kind,
+                "min_severity": body.min_severity,
+            },
         )
-        return await _one(conn, channel_id)
+        channel = await _one(conn, channel_id)
+        return NewChannel.model_validate({**channel.model_dump(), "secret": secret})
 
 
 @router.patch("/notification-channels/{channel_id}")
@@ -178,9 +207,10 @@ async def test_channel(
             [
                 ("Team", channel.team),
                 ("Channel", channel.name),
-                ("Pages", "P1 and P2 alerts, as they fire"),
+                ("Pages", _pages_for(channel.min_severity)),
             ],
             f"{web}/admin/channels",
+            {"test": True, "team": channel.team, "channel": channel.name},
         )
         await conn.execute(
             text(

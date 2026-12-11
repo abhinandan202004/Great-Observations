@@ -24,6 +24,25 @@ def breaches(rule: Rule, value: float) -> bool:
     return value < rule.threshold
 
 
+def rolling_counts(
+    per_minute: Sequence[tuple[datetime, float]], window: timedelta
+) -> list[tuple[datetime, float]]:
+    """Each minute's total over the trailing window ending at it, for log rules.
+
+    Fed to ``firing_since`` with a zero duration, the breach start is the first minute whose
+    window went over the line count, so it holds still while the window stays over.
+    """
+    totals: list[tuple[datetime, float]] = []
+    running, first = 0.0, 0
+    for time, count in per_minute:
+        running += count
+        while per_minute[first][0] <= time - window:
+            running -= per_minute[first][1]
+            first += 1
+        totals.append((time, running))
+    return totals
+
+
 def firing_since(
     rule: Rule, samples: Sequence[tuple[datetime, float]], now: datetime, stale: timedelta
 ) -> datetime | None:

@@ -22,12 +22,13 @@ const OBSERVABILITY = [
   ["/services", "Services", "Rate, errors and latency of every traced service."],
   ["/service-map", "Service map", "Which services and databases call which."],
   ["/drafts", "Drafts", "Alerts waiting to become incidents."],
+  ["/silences", "Silences", "Mute a service’s pages during maintenance."],
   [
     "/admin/alert-rules",
     "Alert rules",
-    "Thresholds, anomaly rules and proposals.",
+    "Threshold, anomaly, absence and log rules, and proposals.",
   ],
-  ["/admin/channels", "Chat channels", "Slack and Teams channels paged for P1 and P2 alerts."],
+  ["/admin/channels", "Chat channels", "Slack, Teams and webhooks paged as alerts fire."],
 ] as const;
 
 function Links({

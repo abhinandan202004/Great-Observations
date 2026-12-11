@@ -7,6 +7,7 @@ const LINKS = [
   ["/", "InfraWatch"],
   ["/incidents", "Incidents"],
   ["/drafts", "Drafts"],
+  ["/silences", "Silences"],
   ["/oncall", "On-call"],
   ["/runbooks", "Runbooks"],
   ["/infrastructure", "Infrastructure"],

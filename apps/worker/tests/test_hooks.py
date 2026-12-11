@@ -1,3 +1,5 @@
+import hashlib
+import hmac
 import json
 import threading
 from collections.abc import Iterator
@@ -10,7 +12,14 @@ from urllib.error import HTTPError
 import pytest
 from sqlalchemy import Row
 
-from infrawatch_worker.hooks import describe, http_post
+from infrawatch_worker.hooks import (
+    RefusedAddressError,
+    _send,
+    check_address,
+    describe,
+    http_post,
+    signature,
+)
 
 NOW = datetime(2026, 12, 4, 9, 30, tzinfo=UTC)
 
@@ -50,6 +59,24 @@ def test_absence_and_anomaly_pages_say_what_happened() -> None:
     assert ("Series", "") not in absent.facts  # a series without labels names none
 
 
+def test_a_log_page_counts_lines_and_a_webhook_gets_the_alert_as_fields() -> None:
+    log = rule(kind="log", metric="log lines", threshold=0.0, duration_seconds=300)
+    page = describe(log, "checkout", "{}", [(NOW, 7.0)])
+
+    assert page.facts[-1] == ("Reading", "7 matching lines in the last 5 min (more than 0)")
+    assert page.data == {
+        "severity": "P1",
+        "rule": "High CPU",
+        "kind": "log",
+        "service": "checkout",
+        "metric": "log lines",
+        "series": {},
+        "value": 7.0,
+        "reading": "7 matching lines in the last 5 min (more than 0)",
+        "at": "2026-12-04T09:30:00+00:00",
+    }
+
+
 @pytest.fixture
 def sink() -> Iterator[tuple[str, list[Any]]]:
     received: list[Any] = []
@@ -59,7 +86,8 @@ def sink() -> Iterator[tuple[str, list[Any]]]:
             pass
 
         def do_POST(self) -> None:
-            received.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            data = self.rfile.read(int(self.headers["Content-Length"]))
+            received.append((json.loads(data), data, self.headers))  # names match in any case
             self.send_response(500 if self.path == "/broken" else 200)
             self.send_header("Content-Length", "0")
             self.end_headers()
@@ -72,8 +100,43 @@ def sink() -> Iterator[tuple[str, list[Any]]]:
 
 def test_a_post_sends_the_payload_and_a_failure_answer_raises(sink: tuple[str, list[Any]]) -> None:
     url, received = sink
-    http_post(f"{url}/ok", {"text": "hi"})
+    http_post(f"{url}/ok", b'{"text": "hi"}', {})
     with pytest.raises(HTTPError):
-        http_post(f"{url}/broken", {"text": "again"})
+        http_post(f"{url}/broken", b'{"text": "again"}', {})
 
-    assert received == [{"text": "hi"}, {"text": "again"}]
+    assert [body for body, _, _ in received] == [{"text": "hi"}, {"text": "again"}]
+    assert received[0][2]["Content-Type"] == "application/json"
+
+
+def test_a_webhook_post_is_signed_over_the_exact_bytes_sent(sink: tuple[str, list[Any]]) -> None:
+    url, received = sink
+    row = SimpleNamespace(
+        kind="webhook",
+        url=f"{url}/hook",
+        secret="s3cret",  # noqa: S106  # a test key
+        payload={"b": 1, "a": 2},
+    )
+    _send(http_post, cast(Row[Any], row), frozenset({"127.0.0.1"}))
+
+    (body, data, headers) = received[0]
+    assert body == {"b": 1, "a": 2}
+    timestamp = headers["X-InfraWatch-Timestamp"]
+    expected = hmac.new(b"s3cret", timestamp.encode() + b"." + data, hashlib.sha256).hexdigest()
+    assert headers["X-InfraWatch-Signature"] == f"sha256={expected}"
+    assert signature("s3cret", timestamp, data) == f"sha256={expected}"
+    # A chat post carries no signature: its URL is the secret.
+    _send(http_post, cast(Row[Any], SimpleNamespace(**{**vars(row), "kind": "slack"})), frozenset())
+    assert "X-InfraWatch-Signature" not in received[1][2]
+
+
+def test_a_webhook_that_resolves_to_a_private_address_is_refused_before_sending(
+    sink: tuple[str, list[Any]],
+) -> None:
+    url, received = sink
+    with pytest.raises(RefusedAddressError, match="private or local address"):
+        check_address(f"{url}/hook", frozenset())
+    row = SimpleNamespace(kind="webhook", url=f"{url}/hook", secret="s", payload={})  # noqa: S106  # a test key
+    with pytest.raises(RefusedAddressError):
+        _send(http_post, cast(Row[Any], row), frozenset())
+    assert received == []  # nothing left the worker
+    check_address(f"{url}/hook", frozenset({"127.0.0.1"}))  # an operator's test sink is allowed

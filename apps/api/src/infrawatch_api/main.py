@@ -27,6 +27,7 @@ from infrawatch_api import (
     otlp,
     query,
     runbooks,
+    silences,
     telemetry,
     traces,
 )
@@ -74,6 +75,7 @@ def create_app() -> FastAPI:
     app.include_router(incidents.router)
     app.include_router(drafts.router)
     app.include_router(channels.router)
+    app.include_router(silences.router)
     app.include_router(dashboards.router)
     app.include_router(oncall.router)
     app.include_router(attachments.router)

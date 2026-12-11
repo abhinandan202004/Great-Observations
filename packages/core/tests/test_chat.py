@@ -1,12 +1,22 @@
 import pytest
 
-from infrawatch_core.chat import ChatKind, Page, mask, pages, payload, url_problem
+from infrawatch_core.chat import (
+    ChatKind,
+    Page,
+    at_least,
+    mask,
+    payload,
+    public_address,
+    url_problem,
+)
 
 PAGE = Page("P1 alert: High CPU", [("Service", "checkout"), ("Host", "web-1")], "http://web/drafts")
 
 
-def test_only_p1_and_p2_page() -> None:
-    assert [pages(s) for s in ("P1", "P2", "P3", "P4")] == [True, True, False, False]
+def test_a_channel_is_paged_for_its_minimum_severity_and_worse() -> None:
+    assert [at_least(s, "P2") for s in ("P1", "P2", "P3", "P4")] == [True, True, False, False]
+    assert [at_least(s, "P1") for s in ("P1", "P2")] == [True, False]
+    assert all(at_least(s, "P4") for s in ("P1", "P2", "P3", "P4"))
 
 
 @pytest.mark.parametrize(
@@ -62,3 +72,52 @@ def test_teams_gets_one_adaptive_card() -> None:
     assert attachment["contentType"] == "application/vnd.microsoft.card.adaptive"
     assert card["body"][1]["facts"][1] == {"title": "Host", "value": "web-1"}
     assert card["actions"][0]["url"] == "http://web/drafts"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://events.pagerduty.com/v2/enqueue",
+        "https://hooks.example.com:8443/infrawatch",
+        "https://8.8.8.8/hook",
+    ],
+)
+def test_a_generic_webhook_may_point_at_any_public_https_host(url: str) -> None:
+    assert url_problem(ChatKind.WEBHOOK, url) is None
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://hooks.example.com/x",  # not https
+        "https://user:pw@hooks.example.com/x",
+        "https://169.254.169.254/latest/meta-data",  # cloud metadata
+        "https://10.0.0.5/x",
+        "https://127.0.0.1/x",
+        "https://[::1]/x",
+        "https://localhost/x",
+        "https://api:8000/admin",  # a compose service name
+        "https://db.internal/x",
+    ],
+)
+def test_a_generic_webhook_may_not_reach_private_or_local_hosts(url: str) -> None:
+    assert url_problem(ChatKind.WEBHOOK, url) is not None
+
+
+def test_public_addresses_are_only_those_on_the_open_internet() -> None:
+    assert public_address("93.184.216.34")
+    assert not any(
+        public_address(a)
+        for a in ("127.0.0.1", "10.1.2.3", "192.168.0.1", "169.254.169.254", "::1")
+    )
+
+
+def test_a_generic_webhook_gets_the_alert_as_fields() -> None:
+    page = Page(PAGE.title, PAGE.facts, PAGE.link, {"severity": "P1", "service": "checkout"})
+    assert payload(ChatKind.WEBHOOK, page) == {
+        "event": "alert.fired",
+        "title": "P1 alert: High CPU",
+        "severity": "P1",
+        "service": "checkout",
+        "link": "http://web/drafts",
+    }

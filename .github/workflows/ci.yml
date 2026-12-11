@@ -158,6 +158,9 @@ jobs:
       - name: P1/P2 alerts post to the team's Slack and Teams channels (O6a)
         run: bash scripts/check-channels.sh
 
+      - name: Rules are made in the API, log rules fire, webhooks are signed, silences mute pages (O6b)
+        run: bash scripts/check-alerting.sh
+
       - name: Unacknowledged incidents escalate along the rotation (G4.6)
         run: bash scripts/check-escalation.sh
 

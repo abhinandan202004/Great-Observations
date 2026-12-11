@@ -26,6 +26,7 @@ This directory holds one record per significant decision, following the format d
 | [0020](0020-chat-notifications-through-the-outbox.md) | Chat notifications through the outbox | Accepted |
 | [0021](0021-shared-dashboards.md) | Shared dashboards built from explorer queries | Accepted |
 | [0022](0022-traces-and-apm-from-raw-spans.md) | Traces and APM read straight from raw spans | Accepted |
+| [0023](0023-rule-editing-log-rules-silences-and-webhooks.md) | Rule editing, log rules, silences and signed webhooks | Accepted |
 
 ## Template
 

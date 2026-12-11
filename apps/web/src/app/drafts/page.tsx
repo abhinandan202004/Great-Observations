@@ -83,7 +83,8 @@ function DraftCard({ draft, onDismissed }: { draft: Draft; onDismissed: () => vo
   return (
     <article className="task" aria-labelledby={`${id}-heading`}>
       <h2 id={`${id}-heading`}>
-        {draft.rule} on {draft.service}
+        {draft.rule} on {draft.service}{" "}
+        {draft.silenced && <span className="tag">Silenced, paged no one</span>}
       </h2>
       <AlertFigure alert={draft} service={draft.service} />
       <form ref={form} className="stack" onSubmit={raise} aria-labelledby={`${id}-heading`}>

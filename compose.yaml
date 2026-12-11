@@ -130,6 +130,8 @@ services:
       SMTP_PORT: "1025"
       MAIL_FROM: infrawatch@infrawatch.local
       WEB_URL: http://localhost:${WEB_PORT:-3000}
+      # Webhook hosts the worker may post to though they resolve privately: test sinks only.
+      WEBHOOK_ALLOW_HOSTS: ${WEBHOOK_ALLOW_HOSTS:-}
     depends_on:
       migrate:
         condition: service_completed_successfully

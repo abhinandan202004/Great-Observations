@@ -3,9 +3,10 @@
 Threshold rules compare against a set value; anomaly rules against the metric's own recent past.
 A rule watches every series of its metric (one per host, say): each is judged on its own and
 fires its own draft. Absence rules fire for a series that has stopped reporting, such as a
-host that is down.
+host that is down. Log rules count a service's matching log lines over a trailing window.
 While an Admin has automatic anomalies on, every reporting metric that no anomaly rule watches is
 judged too, and its first firing creates an "Auto anomaly" rule (P4) that the Admin can then edit.
+A new alert covered by an active silence is still made, marked with the silence, but pages no one.
 """
 
 import json
@@ -17,7 +18,7 @@ from uuid import UUID
 from sqlalchemy import Row, text
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from infrawatch_core.alerting import Comparator, Rule, firing_since
+from infrawatch_core.alerting import Comparator, Rule, firing_since, rolling_counts
 from infrawatch_core.anomaly import BASELINE, Direction, anomalous_since
 from infrawatch_worker.events import publish
 from infrawatch_worker.hooks import queue_alert
@@ -37,12 +38,18 @@ async def evaluate(conn: AsyncConnection, now: datetime) -> int:
     created = 0
     auto = (await conn.execute(text("SELECT auto_anomaly FROM alerting_settings"))).scalar_one()
     rules = await conn.execute(
-        text("SELECT * FROM alert_rules WHERE enabled AND (NOT auto OR :auto) ORDER BY name"),
+        text(
+            "SELECT * FROM alert_rules WHERE enabled AND deleted_at IS NULL "
+            "AND (NOT auto OR :auto) ORDER BY name"
+        ),
         {"auto": auto},
     )
     for rule in rules.all():
         if rule.kind == "absence":
             created += await _absent(conn, rule, now)
+            continue
+        if rule.kind == "log":
+            created += await _log_lines(conn, rule, now)
             continue
         for series in await _live_series(conn, rule.service_id, rule.metric, now):
             if rule.kind == "anomaly":
@@ -103,6 +110,40 @@ async def _absent(conn: AsyncConnection, rule: Row[Any], now: datetime) -> int:
     return created
 
 
+async def _log_lines(conn: AsyncConnection, rule: Row[Any], now: datetime) -> int:
+    """Fire while the matching lines in the trailing window are more than the rule allows."""
+    window = timedelta(seconds=rule.duration_seconds)
+    # The same text match as the logs explorer (infrawatch_api.logs.where), which we cannot import.
+    rows = await conn.execute(
+        text(
+            "WITH hits AS (SELECT date_trunc('minute', l.time) AS minute, count(*) AS n "
+            "FROM log_entries l WHERE l.service_id = :service AND l.time >= :since "
+            "AND (cardinality(CAST(:levels AS text[])) = 0 "
+            "OR l.level = ANY(CAST(:levels AS text[]))) "
+            "AND (CAST(:q AS text) IS NULL OR l.correlation_id = :q OR l.trace_id = :q "
+            "OR to_tsvector('english', l.message) @@ websearch_to_tsquery('english', :q)) "
+            "GROUP BY 1) "
+            "SELECT b.minute AS time, CAST(coalesce(h.n, 0) AS float) AS value "
+            "FROM generate_series(date_trunc('minute', CAST(:since AS timestamptz)), "
+            "date_trunc('minute', CAST(:now AS timestamptz)), INTERVAL '1 minute') AS b(minute) "
+            "LEFT JOIN hits h ON h.minute = b.minute ORDER BY 1"
+        ),
+        {
+            "service": rule.service_id,
+            "levels": list(rule.log_levels or []),
+            "q": rule.log_query,
+            "since": now - window - CONTEXT,
+            "now": now,
+        },
+    )
+    totals = rolling_counts([(r.time, r.value) for r in rows], window)
+    check = Rule(Comparator.ABOVE, rule.threshold, timedelta(0))
+    start = firing_since(check, totals, now, STALE)
+    if start is None:
+        return 0
+    return await _fire(conn, rule, "{}", start, totals)
+
+
 async def _samples(
     conn: AsyncConnection, service: UUID, metric: str, series: str, since: datetime
 ) -> Samples:
@@ -126,7 +167,7 @@ async def _watch_unruled(conn: AsyncConnection, now: datetime) -> int:
             "SELECT DISTINCT m.service_id, s.name AS service, m.metric, "
             "CAST(m.attrs AS text) AS series FROM metric_samples m "
             "JOIN services s ON s.id = m.service_id WHERE m.time > :since AND NOT EXISTS "
-            "(SELECT 1 FROM alert_rules r WHERE r.kind = 'anomaly' "
+            "(SELECT 1 FROM alert_rules r WHERE r.kind = 'anomaly' AND r.deleted_at IS NULL "
             "AND r.service_id = m.service_id AND r.metric = m.metric) ORDER BY 2, 3, 4"
         ),
         {"since": now - STALE},
@@ -158,8 +199,8 @@ async def _watch_unruled(conn: AsyncConnection, now: datetime) -> int:
         ).first() or (
             await conn.execute(
                 text(
-                    "SELECT * FROM alert_rules WHERE auto AND service_id = :service_id "
-                    "AND metric = :metric"
+                    "SELECT * FROM alert_rules WHERE auto AND deleted_at IS NULL "
+                    "AND service_id = :service_id AND metric = :metric"
                 ),
                 {"service_id": metric.service_id, "metric": metric.metric},
             )
@@ -200,12 +241,20 @@ async def _fire(
             await publish(conn, existing.incident_id, "alert")
         return 0
     snapshot = [{"time": t.isoformat(), "value": v} for t, v in samples]
+    silence = await conn.scalar(
+        text(
+            "SELECT id FROM silences WHERE service_id = :service "
+            "AND (rule_id IS NULL OR rule_id = :rule) AND match <@ CAST(:series AS jsonb) "
+            "AND starts_at <= now() AND ends_at > now() ORDER BY ends_at DESC LIMIT 1"
+        ),
+        {"service": rule.service_id, "rule": rule.id, "series": series},
+    )
     inserted = await conn.execute(
         text(
             "INSERT INTO alerts (rule_id, service_id, metric, attrs, severity, "
-            "breach_started_at, fired_at, last_fired_at, snapshot) VALUES (:rule, :service, "
-            ":metric, CAST(:series AS jsonb), :severity, :start, :newest, :newest, "
-            "CAST(:snapshot AS jsonb)) "
+            "breach_started_at, fired_at, last_fired_at, snapshot, silence_id) VALUES (:rule, "
+            ":service, :metric, CAST(:series AS jsonb), :severity, :start, :newest, :newest, "
+            "CAST(:snapshot AS jsonb), :silence) "
             "ON CONFLICT DO NOTHING RETURNING id"
         ),
         {
@@ -217,10 +266,12 @@ async def _fire(
             "start": start,
             "newest": newest,
             "snapshot": json.dumps(snapshot),
+            "silence": silence,
         },
     )
     alert_id = inserted.scalar_one_or_none()
     if alert_id is None:
         return 0
-    await queue_alert(conn, alert_id, rule, series, samples)
+    if silence is None:
+        await queue_alert(conn, alert_id, rule, series, samples)
     return 1
