@@ -17,6 +17,7 @@ from collections import defaultdict, deque
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from itertools import islice
+from typing import Any
 from uuid import uuid4
 
 import httpx2
@@ -28,7 +29,7 @@ SERVER, CLIENT = 2, 3  # OTLP span kinds
 ERROR = 2  # OTLP status code
 QUERY_NS = 15_000_000  # the card lookup's share of a payment
 
-Span = dict[str, object]
+Span = dict[str, Any]  # OTLP JSON
 
 log = logging.getLogger("infrawatch_demo_app")
 
@@ -138,7 +139,7 @@ def trace_spans(c: Checkout) -> dict[str, list[Span]]:
     }
 
 
-def resource_spans(spans: list[tuple[str, Span]]) -> dict[str, object]:
+def resource_spans(spans: list[tuple[str, Span]]) -> dict[str, Any]:
     """Queued (service, span) pairs as one OTLP export request, with a resource per service."""
     by_service: dict[str, list[Span]] = defaultdict(list)
     for service, one in spans:
