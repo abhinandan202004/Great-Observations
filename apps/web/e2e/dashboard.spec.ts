@@ -9,8 +9,11 @@ test("a dashboard is ready within 2 s, and an edited copy keeps its order", asyn
   sql(`DELETE FROM dashboards WHERE title = '${copy}'`);
 
   await page.goto("/dashboards");
+  // The clock starts once the list is there: the budget is opening the dashboard, not the list.
+  const open = page.getByRole("link", { name: "Host overview" });
+  await open.waitFor();
   const started = Date.now();
-  await page.getByRole("link", { name: "Host overview" }).click();
+  await open.click();
   await expect(page.getByRole("heading", { level: 1, name: "Host overview" })).toBeVisible();
   // Ready: every panel has drawn, with no panel still loading.
   await expect(page.getByRole("meter").first()).toBeVisible();

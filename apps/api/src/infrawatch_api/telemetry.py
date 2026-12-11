@@ -54,6 +54,9 @@ class LogEntry(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
     correlation_id: str | None = Field(default=None, max_length=100)
     attrs: Attrs = {}
+    # W3C trace context, as OTLP writes it: lowercase hex.
+    trace_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{32}$")
+    span_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{16}$")
 
 
 class LogBatch(BaseModel):
@@ -229,8 +232,6 @@ async def ingest_logs(batch: LogBatch, request: Request) -> IngestResult:
                     "service_id": sid,
                     **e.model_dump(exclude={"attrs"}),
                     "attrs": series_attrs(batch.attrs, e.attrs),
-                    "trace_id": None,
-                    "span_id": None,
                 }
                 for e in batch.entries
             ],

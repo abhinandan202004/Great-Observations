@@ -18,6 +18,9 @@ const OBSERVABILITY = [
   ["/explore", "Explore", "Chart any metric by host or label, over any range."],
   ["/dashboards", "Dashboards", "Saved panels of metrics, shared with everyone."],
   ["/logs", "Logs", "Search and filter what services wrote."],
+  ["/traces", "Traces", "Follow one request through every service it touched."],
+  ["/services", "Services", "Rate, errors and latency of every traced service."],
+  ["/service-map", "Service map", "Which services and databases call which."],
   ["/drafts", "Drafts", "Alerts waiting to become incidents."],
   [
     "/admin/alert-rules",

@@ -6,7 +6,12 @@ from fastapi.testclient import TestClient
 
 from infrawatch_demo_app.faults import FaultActiveError, Faults
 from infrawatch_demo_app.main import create_app
-from infrawatch_demo_app.telemetry import Reporter, sign, summarise
+from infrawatch_demo_app.telemetry import Checkout, Reporter, new_ids, sign, summarise
+
+
+def done(ms: float = 40.0, ok: bool = True) -> Checkout:
+    """A finished checkout that took ``ms``."""
+    return Checkout(0, 1_000_000, int(ms * 1e6) - 1_000_000, int(ms * 1e6), ok, *new_ids())
 
 
 def test_summarise_reports_rate_errors_and_p95() -> None:
@@ -72,7 +77,7 @@ def test_fault_endpoints_and_checkout_under_error_burst() -> None:
 
 def test_flush_signs_changes_and_keeps_data_when_the_api_is_down() -> None:
     reporter = Reporter("webhook-secret")
-    reporter.record(40.0, True, "abc")
+    reporter.record(done(), "abc")
     reporter.change("deploy", "Deployed checkout v2")
     seen: list[httpx2.Request] = []
     api_up = False
@@ -88,6 +93,7 @@ def test_flush_signs_changes_and_keeps_data_when_the_api_is_down() -> None:
         ) as client:
             await reporter.flush(client)
             assert (len(reporter.changes), len(reporter.logs), len(reporter.samples)) == (1, 1, 3)
+            assert len(reporter.spans) == 4
 
             api_up = True
             await reporter.flush(client)
@@ -96,6 +102,8 @@ def test_flush_signs_changes_and_keeps_data_when_the_api_is_down() -> None:
 
     # The second flush closes an empty window, which adds two more samples before sending.
     assert (len(reporter.changes), len(reporter.logs), len(reporter.samples)) == (0, 0, 0)
+    assert not reporter.spans
+    assert any(r.url.path == "/v1/traces" for r in seen[1:])
     change = next(r for r in seen[1:] if r.url.path == "/ingest/changes")
     assert change.headers["X-Signature-256"] == sign(change.content, "webhook-secret")
 
@@ -103,7 +111,7 @@ def test_flush_signs_changes_and_keeps_data_when_the_api_is_down() -> None:
 def test_request_rate_uses_the_real_window_length() -> None:
     reporter = Reporter("secret")
     for _ in range(50):
-        reporter.record(40.0, True, "abc")
+        reporter.record(done(), "abc")
     reporter.window_started -= 10  # the window has been open for 10 s, not the nominal 5
 
     async def scenario() -> None:
