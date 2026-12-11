@@ -1,7 +1,7 @@
 # Graph Report - Great-Observations  (2026-12-11)
 
 ## Corpus Check
-- 266 files · ~110,872 words
+- 266 files · ~110,952 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 21 file(s) not represented in the graph (top: (none) 10, .typed 5, .css 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 222,340 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `dfd2e1e2`
+- Built from commit: `3ddf530d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -171,8 +171,8 @@
 4. `react` - 39 edges
 5. `postJson()` - 32 edges
 6. `vitest` - 28 edges
-7. `get()` - 26 edges
-8. `require()` - 26 edges
+7. `require()` - 26 edges
+8. `get()` - 26 edges
 9. `Role` - 25 edges
 10. `current_user_id()` - 25 edges
 
@@ -685,17 +685,17 @@ Nodes (3): downgrade(), rollups(), upgrade()
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `record()` connect `record` to `runbooks.py`, `infrawatch_api/oncall.py`, `test_otlp.py`, `auth.py`, `Comparator`, `attachments.py`, `channels.py`, `dashboards.py`, `load_roles`, `hosts.py`, `drafts.py`?**
+- **Why does `react` connect `oncall/page.tsx` to `devDependencies`, `drafts/page.tsx`, `runbook.tsx`, `logs/explorer.tsx`, `dependencies`, `live.ts`, `hosts.ts`, `explorer.tsx`, `getJson`, `incident.tsx`, `next`?**
   _High betweenness centrality (0.013) - this node is a cross-community bridge._
 - **What connects `infrawatch-api`, `infrawatch-worker`, `infrawatch-agent` to the rest of the system?**
   _59 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `devDependencies` be split into smaller, more focused modules?**
   _Cohesion score 0.12121212121212122 - nodes in this community are weakly interconnected._
-- **Why does `react` connect `oncall/page.tsx` to `devDependencies`, `drafts/page.tsx`, `runbook.tsx`, `logs/explorer.tsx`, `dependencies`, `live.ts`, `hosts.ts`, `explorer.tsx`, `getJson`, `incident.tsx`, `next`?**
-  _High betweenness centrality (0.009) - this node is a cross-community bridge._
+- **Why does `record()` connect `record` to `runbooks.py`, `infrawatch_api/oncall.py`, `test_otlp.py`, `auth.py`, `Comparator`, `attachments.py`, `channels.py`, `dashboards.py`, `load_roles`, `hosts.py`, `drafts.py`?**
+  _High betweenness centrality (0.012) - this node is a cross-community bridge._
 - **Should `InfraWatch 2.0 README overview` be split into smaller, more focused modules?**
   _Cohesion score 0.08547008547008547 - nodes in this community are weakly interconnected._
-- **Why does `Faults` connect `Faults` to `os`, `infrawatch_demo_app/main.py`?**
+- **Why does `getJson()` connect `getJson` to `drafts/page.tsx`, `runbook.tsx`, `logs/explorer.tsx`, `oncall/page.tsx`, `explorer.tsx`, `hosts.ts`, `incident.tsx`?**
   _High betweenness centrality (0.009) - this node is a cross-community bridge._
 - **Should `TypeScript Compiler Options` be split into smaller, more focused modules?**
   _Cohesion score 0.10526315789473684 - nodes in this community are weakly interconnected._

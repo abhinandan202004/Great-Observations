@@ -49,19 +49,23 @@ export function DashboardView() {
     setDraft({ title: d.title, panels: d.panels.map((p) => ({ ...p, key: nextKey.current++ })) });
 
   useEffect(() => {
-    getJson<StoredDashboard>(`/dashboards/${id}`)
-      .then((stored) => {
+    // All three at once, and the panels drawn only then: a panel drawn before the hosts are
+    // known would query `$host` literally, and query again once they arrive.
+    Promise.all([
+      getJson<StoredDashboard>(`/dashboards/${id}`),
+      getJson<string[]>("/services").catch(() => []),
+      getJson<HostSummary[]>("/hosts").catch(() => []),
+    ])
+      .then(([stored, services, hosts]) => {
         const loaded = fromStored(stored);
+        setServices(services);
+        setHosts(hosts.map((h) => h.name));
         setDashboard(loaded);
         // A dashboard just created or duplicated opens ready to edit.
         if (new URLSearchParams(location.search).get("edit") === "1" && loaded.can_edit)
           edit(loaded);
       })
       .catch((reason) => setError(String(reason)));
-    getJson<string[]>("/services").then(setServices).catch(() => setServices([]));
-    getJson<HostSummary[]>("/hosts")
-      .then((found) => setHosts(found.map((h) => h.name)))
-      .catch(() => setHosts([]));
   }, [id]);
 
   if (!dashboard) {
