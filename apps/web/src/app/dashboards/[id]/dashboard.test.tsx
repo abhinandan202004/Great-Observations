@@ -58,7 +58,10 @@ function stubApi() {
         return Response.json({ ...stored, ...JSON.parse(String(init.body)) });
       if (bare === "/dashboards/d1") return Response.json(stored);
       if (bare === "/services") return Response.json(["demo-host", "checkout"]);
-      if (bare === "/hosts") return Response.json([{ name: "web-1" }, { name: "web-2" }]);
+      if (bare === "/hosts") {
+        await new Promise((done) => setTimeout(done, 50)); // the host list answers last
+        return Response.json([{ name: "web-1" }, { name: "web-2" }]);
+      }
       if (bare === "/query/metrics") return Response.json(series);
       if (bare === "/query/labels") return Response.json({});
       if (bare.endsWith("/metrics")) return Response.json(["cpu_percent"]);
@@ -96,6 +99,12 @@ it("reorders panels while editing, announces the move, and saves the new order",
   const sent = stubApi();
   render(<DashboardView />);
   fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+  // With no host in the URL, the first host is used from the very first query.
+  const matches = sent
+    .filter((line) => line.includes("/query/metrics"))
+    .map((line) => new URL(line.split(" ")[1], "http://web").searchParams.get("match"));
+  expect(matches.length).toBeGreaterThan(0);
+  expect(new Set(matches)).toEqual(new Set(["host.name=web-1"]));
 
   const down = screen.getByRole("button", { name: "Move down CPU now" });
   fireEvent.click(down);

@@ -21,6 +21,7 @@ from infrawatch_api import (
     hosts,
     incidents,
     live,
+    logs,
     oncall,
     otlp,
     query,
@@ -63,6 +64,7 @@ def create_app() -> FastAPI:
     app.include_router(otlp.router)
     app.include_router(hosts.router)
     app.include_router(query.router)
+    app.include_router(logs.router)
     app.include_router(auth.router)
     app.include_router(accounts.router)
     app.include_router(incidents.router)

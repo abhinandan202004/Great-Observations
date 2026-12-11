@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import AwareDatetime, BaseModel, Field, StringConstraints, ValidationError
 from sqlalchemy import text
@@ -92,6 +92,9 @@ class LogLine(BaseModel):
     level: str
     message: str
     correlation_id: str | None
+    attrs: dict[str, Any] = {}
+    trace_id: str | None = None
+    span_id: str | None = None
 
 
 bearer = HTTPBearer(auto_error=False)
@@ -315,48 +318,6 @@ async def change_markers(
             {"sid": sid, "since": since, "limit": MAX_CHANGE_MARKERS},
         )
         return [ChangeMarker(time=r.time, kind=r.kind, summary=r.summary) for r in rows]
-
-
-@router.get("/logs", dependencies=[Depends(require(Capability.VIEW_INCIDENT_DETAIL))])
-async def search_logs(
-    request: Request,
-    since: AwareDatetime,
-    until: AwareDatetime | None = None,
-    service: str | None = None,
-    level: Level | None = None,
-    q: Annotated[str | None, Query(max_length=200)] = None,
-    limit: Annotated[int, Query(ge=1, le=1000)] = 200,
-) -> list[LogLine]:
-    """Log entries, newest first. ``q`` matches words in the message, or a correlation id.
-
-    shortcut: one fixed query whose optional filters are skipped when null, so the
-    planner cannot always use the level and full-text indexes; build the WHERE clause
-    per request if searches over long time ranges become slow.
-    """
-    engine: AsyncEngine = request.app.state.engine
-    async with engine.connect() as conn:
-        rows = await conn.execute(
-            text(
-                "SELECT l.id, l.time, s.name AS service, l.level, l.message, l.correlation_id"
-                " FROM log_entries l JOIN services s ON s.id = l.service_id"
-                " WHERE l.time >= :since"
-                " AND (CAST(:until AS timestamptz) IS NULL OR l.time <= :until)"
-                " AND (CAST(:service AS text) IS NULL OR s.name = :service)"
-                " AND (CAST(:level AS text) IS NULL OR l.level = :level)"
-                " AND (CAST(:q AS text) IS NULL OR l.correlation_id = :q"
-                "      OR to_tsvector('english', l.message) @@ websearch_to_tsquery('english', :q))"
-                " ORDER BY l.time DESC LIMIT :limit"
-            ),
-            {
-                "since": since,
-                "until": until,
-                "service": service or None,
-                "level": level,
-                "q": q or None,
-                "limit": limit,
-            },
-        )
-        return [LogLine(**row._mapping) for row in rows]
 
 
 @router.get(
