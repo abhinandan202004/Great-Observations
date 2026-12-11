@@ -24,6 +24,8 @@ GATED = {
     ("PUT", "/dashboards/{dashboard_id}"): Capability.VIEW_TELEMETRY,
     ("DELETE", "/dashboards/{dashboard_id}"): Capability.VIEW_TELEMETRY,
     ("GET", "/logs"): Capability.VIEW_INCIDENT_DETAIL,
+    ("GET", "/logs/histogram"): Capability.VIEW_INCIDENT_DETAIL,
+    ("GET", "/logs/facets"): Capability.VIEW_INCIDENT_DETAIL,
     ("GET", "/hosts"): Capability.VIEW_TELEMETRY,
     ("GET", "/hosts/{name}"): Capability.VIEW_TELEMETRY,
     ("GET", "/host-health"): Capability.VIEW_TELEMETRY,

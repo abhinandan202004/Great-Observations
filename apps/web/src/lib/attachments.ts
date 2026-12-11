@@ -17,6 +17,10 @@ export type LogLine = {
   level: string;
   message: string;
   correlation_id: string | null;
+  // Excerpts attached before O4 carry none of these.
+  attrs?: Record<string, unknown>;
+  trace_id?: string | null;
+  span_id?: string | null;
 };
 
 /** Each kind carries the evidence the API copied when it was attached. */

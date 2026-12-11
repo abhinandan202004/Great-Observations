@@ -140,6 +140,9 @@ jobs:
       - name: OpenTelemetry metrics, logs and traces are ingested over OTLP, per-host series alert on their own (O1)
         run: bash scripts/check-otlp.sh
 
+      - name: Logs are found by attribute and trace, counted, paged and tailed (O4)
+        run: bash scripts/check-logs.sh
+
       - name: Every agent host shows its health; a stopped one turns down and fires its own draft (O2)
         run: bash scripts/check-hosts.sh
 

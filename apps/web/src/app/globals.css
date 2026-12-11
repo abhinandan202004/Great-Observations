@@ -1088,3 +1088,128 @@ meter {
   block-size: 0.75rem;
   accent-color: var(--color-accent);
 }
+
+/* ---------- Logs explorer (O4) ---------- */
+.explore-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  align-items: end;
+}
+button[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  background: color-mix(in oklab, var(--color-accent) 14%, transparent);
+}
+.chosen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin: 0 0 var(--space-md);
+  padding: 0;
+  list-style: none;
+}
+/* Facets beside the lines while there is room; above them when the page is narrow. */
+.logs-layout {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-lg);
+}
+@container (inline-size > 56rem) {
+  .logs-layout:has(> .facets) {
+    grid-template-columns: 16rem minmax(0, 1fr);
+  }
+}
+.facets details {
+  margin-block-end: var(--space-sm);
+}
+.facets summary {
+  cursor: pointer;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.facets ul {
+  display: grid;
+  gap: var(--space-2xs);
+  margin: var(--space-xs) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.facets li button {
+  inline-size: 100%;
+  justify-content: space-between;
+  font-weight: 400;
+}
+.facet-value {
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.facet-count {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted);
+}
+/* Fixed columns, so a long message is cut to one line rather than widening the table;
+   the time button discloses the whole line (single-line-overflow). */
+.log-table {
+  table-layout: fixed;
+  min-inline-size: 44rem;
+}
+.log-table thead th:nth-child(1) { inline-size: 13rem; }
+.log-table thead th:nth-child(2) { inline-size: 6rem; }
+.log-table thead th:nth-child(3) { inline-size: 9rem; }
+main[data-theme="ops"] td.log-message {
+  overflow: hidden;
+  overflow-wrap: normal;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.log-table td[data-level="error"] { color: var(--color-error); }
+.log-table td[data-level="warning"] { color: var(--color-warn); }
+.log-table th:has(> button.disclose) {
+  padding: 0;
+}
+button.disclose {
+  inline-size: 100%;
+  justify-content: flex-start;
+  padding: var(--space-xs) var(--space-sm);
+  border: 0;
+  border-radius: 0;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+}
+button.disclose:focus-visible {
+  outline-offset: -2px;
+}
+button.disclose[aria-expanded="true"] {
+  color: var(--color-accent);
+}
+.log-detail > td {
+  background: var(--color-paper-2);
+}
+.log-full {
+  margin: 0 0 var(--space-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.log-detail dl {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  gap: var(--space-2xs) var(--space-md);
+  margin: 0;
+}
+.log-detail dl > div {
+  display: contents;
+}
+.log-detail dt {
+  color: var(--color-muted);
+  font-family: var(--font-body);
+}
+.log-detail dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
