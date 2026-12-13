@@ -121,9 +121,12 @@ Local endpoints:
 
 **Knowledge** (built)
 - Structured runbooks with a controlled root-cause taxonomy, versions, reviews and full-text search.
+- Similar past incidents for each incident, scored by a local embedding model over incident text and approved runbooks; an approved runbook is searchable within 30 s.
+- Import of past incidents and their runbooks from sanitised JSON or CSV, reporting each row accepted or rejected:
+  `docker compose exec -T api python -m infrawatch_api.importer - --as admin@infrawatch.local < past.json`
 
 **AI** (planned, Phase 2)
-- Similar-incident retrieval, ranked root-cause analysis with cited evidence, runbook and communication drafts, shadow-mode evaluation and an offline benchmark. See [AI layer](#ai-layer-planned).
+- Ranked root-cause analysis with cited evidence, runbook and communication drafts, shadow-mode evaluation and an offline benchmark. See [AI layer](#ai-layer-planned).
 
 **Integration** (planned, Phase 3)
 - Two-way ServiceNow synchronisation through the Table API.
@@ -306,7 +309,7 @@ A failing check blocks merging to the main branch. To run the live checks locall
 | Phase | Theme | State |
 |---|---|---|
 | **P1** | Incident loop and observability | Complete: environment, telemetry and OTLP, server health, explorer and dashboards, logs, traces and APM, alerting and channels, SLOs and uptime, draft-to-raise flow, lifecycle, attachments, email, on-call and escalation, runbooks with approval and closure rules, RBAC and audit, tests and CI |
-| **P2** | AI layer | Planned: embeddings and similar incidents, ranked RCA with evidence, runbook and comms drafts, shadow mode, feedback, offline benchmark, staleness job, import path |
+| **P2** | AI layer | Planned in [`docs/phase-2-plan.md`](./docs/phase-2-plan.md): embeddings and similar incidents, ranked RCA with evidence, runbook and comms drafts, shadow mode, feedback, offline benchmark, staleness job, import path |
 | **P3** | Reach | Planned: ServiceNow synchronisation, cloud deployment |
 
 ## Acceptance criteria

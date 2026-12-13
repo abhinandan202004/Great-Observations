@@ -28,6 +28,9 @@ This directory holds one record per significant decision, following the format d
 | [0022](0022-traces-and-apm-from-raw-spans.md) | Traces and APM read straight from raw spans | Accepted |
 | [0023](0023-rule-editing-log-rules-silences-and-webhooks.md) | Rule editing, log rules, silences and signed webhooks | Accepted |
 | [0024](0024-slos-and-uptime-checks.md) | SLOs, error budgets and uptime checks | Accepted |
+| [0025](0025-llm-provider-interface-and-claude.md) | LLM provider interface, with Claude as the default model | Accepted |
+| [0026](0026-local-embeddings-in-pgvector.md) | Local embeddings stored in pgvector | Accepted |
+| [0027](0027-shadow-mode-and-the-accuracy-gate.md) | Shadow mode and the accuracy gate | Accepted |
 
 ## Template
 

@@ -122,6 +122,7 @@ services:
       args:
         PACKAGE: infrawatch-worker
         MODULE: infrawatch_worker
+        PREPARE: infrawatch_worker.embeddings --download
     image: infrawatch-worker:local
     environment:
       DATABASE_URL: postgresql+asyncpg://infrawatch_app:${DB_APP_PASSWORD}@db:5432/infrawatch

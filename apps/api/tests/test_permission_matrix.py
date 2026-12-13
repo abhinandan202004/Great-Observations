@@ -83,6 +83,7 @@ GATED = {
     ("GET", "/outbox/undelivered"): Capability.MANAGE_USERS_TEAMS_RULES,
     ("GET", "/incidents/{incident_id}/runbook"): Capability.VIEW_INCIDENT_DETAIL,
     ("GET", "/runbooks/search"): Capability.VIEW_INCIDENT_DETAIL,
+    ("GET", "/incidents/{incident_id}/similar"): Capability.VIEW_INCIDENT_DETAIL,
 }
 # Routes whose answer depends on how the user relates to the incident (caller, team, lead).
 # The scoped rules are unit-tested in packages/core and run live in scripts/check-incidents.sh.

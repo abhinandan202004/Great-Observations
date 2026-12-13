@@ -28,6 +28,7 @@ from infrawatch_api import (
     query,
     runbooks,
     silences,
+    similar,
     slos,
     telemetry,
     traces,
@@ -84,6 +85,7 @@ def create_app() -> FastAPI:
     app.include_router(oncall.router)
     app.include_router(attachments.router)
     app.include_router(runbooks.router)
+    app.include_router(similar.router)
     app.include_router(live.router)
 
     @app.get("/health", tags=["operations"])

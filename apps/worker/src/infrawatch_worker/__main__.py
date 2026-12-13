@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, create_async_en
 
 from infrawatch_worker import __version__
 from infrawatch_worker.alerts import evaluate
+from infrawatch_worker.embeddings import embed_pending, local_model
 from infrawatch_worker.escalation import sweep
 from infrawatch_worker.hooks import deliver as post_pages
 from infrawatch_worker.hooks import http_post
@@ -97,6 +98,12 @@ async def run(database_url: str) -> None:
             float(os.environ.get("SLO_RECORD_SECONDS", "30")),
             lambda conn: record_slos(conn, datetime.now(UTC)),
             "SLO minutes recorded",
+        ),
+        periodic(
+            engine,
+            float(os.environ.get("EMBED_SECONDS", "5")),
+            lambda conn: embed_pending(conn, local_model),
+            "incidents and runbooks embedded",
         ),
     )
 
