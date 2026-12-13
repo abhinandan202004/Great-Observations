@@ -1,0 +1,386 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-13T07:46:50+00:00",
+  "title": "Design System: InfraWatch 2.0",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Night Paper",
+        "canonical": "oklch(13% 0.006 155)",
+        "tonalRamp": [
+          "oklch(15% 0.003 155)",
+          "oklch(25% 0.005 155)",
+          "oklch(35% 0.006 155)",
+          "oklch(45% 0.006 155)",
+          "oklch(58% 0.006 155)",
+          "oklch(70% 0.006 155)",
+          "oklch(82% 0.005 155)",
+          "oklch(95% 0.003 155)"
+        ]
+      },
+      "paper-raised": {
+        "role": "neutral",
+        "displayName": "Raised Paper",
+        "canonical": "oklch(17.5% 0.006 155)",
+        "tonalRamp": [
+          "oklch(15% 0.003 155)",
+          "oklch(25% 0.005 155)",
+          "oklch(35% 0.006 155)",
+          "oklch(45% 0.006 155)",
+          "oklch(58% 0.006 155)",
+          "oklch(70% 0.006 155)",
+          "oklch(82% 0.005 155)",
+          "oklch(95% 0.003 155)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "oklch(97% 0.004 155)",
+        "tonalRamp": [
+          "oklch(15% 0.002 155)",
+          "oklch(25% 0.003 155)",
+          "oklch(35% 0.004 155)",
+          "oklch(45% 0.004 155)",
+          "oklch(58% 0.004 155)",
+          "oklch(70% 0.004 155)",
+          "oklch(82% 0.003 155)",
+          "oklch(95% 0.002 155)"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Soft Ink",
+        "canonical": "oklch(87% 0.005 155)",
+        "tonalRamp": [
+          "oklch(15% 0.002 155)",
+          "oklch(25% 0.004 155)",
+          "oklch(35% 0.005 155)",
+          "oklch(45% 0.005 155)",
+          "oklch(58% 0.005 155)",
+          "oklch(70% 0.005 155)",
+          "oklch(82% 0.004 155)",
+          "oklch(95% 0.002 155)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "oklch(72% 0.006 155)",
+        "tonalRamp": [
+          "oklch(15% 0.003 155)",
+          "oklch(25% 0.005 155)",
+          "oklch(35% 0.006 155)",
+          "oklch(45% 0.006 155)",
+          "oklch(58% 0.006 155)",
+          "oklch(70% 0.006 155)",
+          "oklch(82% 0.005 155)",
+          "oklch(95% 0.003 155)"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "canonical": "oklch(42% 0.006 155)",
+        "tonalRamp": [
+          "oklch(15% 0.003 155)",
+          "oklch(25% 0.005 155)",
+          "oklch(35% 0.006 155)",
+          "oklch(45% 0.006 155)",
+          "oklch(58% 0.006 155)",
+          "oklch(70% 0.006 155)",
+          "oklch(82% 0.005 155)",
+          "oklch(95% 0.003 155)"
+        ]
+      },
+      "phosphor-green": {
+        "role": "primary",
+        "displayName": "Phosphor Green",
+        "canonical": "oklch(80% 0.18 150)",
+        "tonalRamp": [
+          "oklch(15% 0.081 150)",
+          "oklch(25% 0.135 150)",
+          "oklch(35% 0.18 150)",
+          "oklch(45% 0.18 150)",
+          "oklch(58% 0.18 150)",
+          "oklch(70% 0.18 150)",
+          "oklch(82% 0.135 150)",
+          "oklch(95% 0.081 150)"
+        ]
+      },
+      "phosphor-ink": {
+        "role": "primary",
+        "displayName": "Phosphor Ink",
+        "canonical": "oklch(16% 0.03 150)",
+        "tonalRamp": [
+          "oklch(15% 0.013 150)",
+          "oklch(25% 0.022 150)",
+          "oklch(35% 0.03 150)",
+          "oklch(45% 0.03 150)",
+          "oklch(58% 0.03 150)",
+          "oklch(70% 0.03 150)",
+          "oklch(82% 0.022 150)",
+          "oklch(95% 0.013 150)"
+        ]
+      },
+      "alarm-red": {
+        "role": "state",
+        "displayName": "Alarm Red",
+        "canonical": "oklch(72% 0.17 25)",
+        "tonalRamp": [
+          "oklch(15% 0.077 25)",
+          "oklch(25% 0.128 25)",
+          "oklch(35% 0.17 25)",
+          "oklch(45% 0.17 25)",
+          "oklch(58% 0.17 25)",
+          "oklch(70% 0.17 25)",
+          "oklch(82% 0.128 25)",
+          "oklch(95% 0.077 25)"
+        ]
+      },
+      "caution-amber": {
+        "role": "state",
+        "displayName": "Caution Amber",
+        "canonical": "oklch(82% 0.15 80)",
+        "tonalRamp": [
+          "oklch(15% 0.068 80)",
+          "oklch(25% 0.112 80)",
+          "oklch(35% 0.15 80)",
+          "oklch(45% 0.15 80)",
+          "oklch(58% 0.15 80)",
+          "oklch(70% 0.15 80)",
+          "oklch(82% 0.112 80)",
+          "oklch(95% 0.068 80)"
+        ]
+      },
+      "series-1": {
+        "role": "chart",
+        "displayName": "Series 1",
+        "canonical": "#338ced"
+      },
+      "series-2": {
+        "role": "chart",
+        "displayName": "Series 2",
+        "canonical": "#e76624"
+      },
+      "series-3": {
+        "role": "chart",
+        "displayName": "Series 3",
+        "canonical": "#00a888"
+      },
+      "series-4": {
+        "role": "chart",
+        "displayName": "Series 4",
+        "canonical": "#d28e05"
+      },
+      "series-5": {
+        "role": "chart",
+        "displayName": "Series 5",
+        "canonical": "#e24d8b"
+      },
+      "series-6": {
+        "role": "chart",
+        "displayName": "Series 6",
+        "canonical": "#0aac23"
+      },
+      "series-7": {
+        "role": "chart",
+        "displayName": "Series 7",
+        "canonical": "#9887ef"
+      },
+      "series-8": {
+        "role": "chart",
+        "displayName": "Series 8",
+        "canonical": "#eb6263"
+      }
+    },
+    "typographyMeta": {
+      "hero": {
+        "displayName": "Hero",
+        "purpose": "Reading-page headline only."
+      },
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page h1; 1.2rem inside dialogs."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section h2; 1rem inside dashboard panels."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "h3 and card titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Prose, at a 70ch measure."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, navigation, buttons and table heads."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Headline numbers in .stats and health counts."
+      },
+      "data": {
+        "displayName": "Data",
+        "purpose": "Table cells on observability pages, and tags."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Entrances and control state changes."
+      },
+      {
+        "name": "ease-in-out",
+        "value": "cubic-bezier(0.65, 0, 0.35, 1)",
+        "purpose": "Movements that start and stop on screen."
+      },
+      {
+        "name": "dur-micro",
+        "value": "120ms",
+        "purpose": "Hover and focus colour changes on controls and links."
+      },
+      {
+        "name": "dur-short",
+        "value": "220ms",
+        "purpose": "Small state transitions."
+      },
+      {
+        "name": "dur-long",
+        "value": "420ms",
+        "purpose": "The ops pages' staggered rise-in (50ms stagger, at most 10 steps); none under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "narrow",
+        "value": "40rem",
+        "purpose": "Gutter drops from 32px to 16px."
+      },
+      {
+        "name": "hero-stack",
+        "value": "52rem",
+        "purpose": "The reading-page hero stacks to one column."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "The one button style: outlined, square, green on hover; destructive actions are confirmed in a dialog.",
+      "html": "<button class=\"ds-button\" type=\"button\">New SLO</button> <button class=\"ds-button\" type=\"button\" aria-disabled=\"true\">Saving…</button>",
+      "css": ".ds-button { display: inline-flex; align-items: center; min-block-size: 2.75rem; padding: 0 16px; border: 1px solid var(--color-ink-2, oklch(87% 0.005 155)); border-radius: 0; background: transparent; color: var(--color-ink, oklch(97% 0.004 155)); font: 600 0.875rem/1 var(--font-body, Manrope, ui-sans-serif, system-ui, sans-serif); cursor: pointer; transition: color 120ms, background-color 120ms, border-color 120ms; } .ds-button:hover { border-color: var(--color-accent, oklch(80% 0.18 150)); color: var(--color-accent, oklch(80% 0.18 150)); background: color-mix(in oklab, var(--color-accent, oklch(80% 0.18 150)) 10%, transparent); } .ds-button:active { background: color-mix(in oklab, var(--color-accent, oklch(80% 0.18 150)) 18%, transparent); } .ds-button:focus-visible { outline: 2px solid var(--color-accent, oklch(80% 0.18 150)); outline-offset: 3px; } .ds-button[aria-disabled=\"true\"] { border-color: var(--color-rule, oklch(42% 0.006 155)); color: var(--color-muted, oklch(72% 0.006 155)); background: transparent; cursor: not-allowed; }"
+    },
+    {
+      "name": "Text field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Label above, Raised Paper field, error shown only once the user has left it invalid.",
+      "html": "<div class=\"ds-field\"><label class=\"ds-label\" for=\"ds-name\">Name</label><input class=\"ds-input\" id=\"ds-name\" value=\"Checkout availability\"></div>",
+      "css": ".ds-field { display: grid; gap: 4px; font-family: var(--font-body, Manrope, ui-sans-serif, system-ui, sans-serif); } .ds-label { color: var(--color-ink-2, oklch(87% 0.005 155)); font-size: 0.875rem; } .ds-input { min-block-size: 2.75rem; padding: 8px 12px; border: 1px solid var(--color-muted, oklch(72% 0.006 155)); border-radius: 0; background: var(--color-paper-2, oklch(17.5% 0.006 155)); color: var(--color-ink, oklch(97% 0.004 155)); font: inherit; transition: border-color 120ms; } .ds-input:hover { border-color: var(--color-ink-2, oklch(87% 0.005 155)); } .ds-input:focus-visible { outline: 2px solid var(--color-accent, oklch(80% 0.18 150)); outline-offset: 1px; border-color: var(--color-accent, oklch(80% 0.18 150)); } .ds-input:user-invalid { border: 2px solid var(--color-error, oklch(72% 0.17 25)); }"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "refersTo": null,
+      "description": "One sticky wrapping row: pixel wordmark first, current page marked by weight and a green underline.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Primary\"><a class=\"ds-wordmark\" href=\"#\">InfraWatch</a><a href=\"#\">Incidents</a><a href=\"#\" aria-current=\"page\">SLOs</a><a href=\"#\">Uptime</a></nav>",
+      "css": ".ds-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; padding: 12px 32px; background: color-mix(in oklab, var(--color-paper, oklch(13% 0.006 155)) 88%, transparent); border-block-end: 1px dashed var(--color-rule, oklch(42% 0.006 155)); font-family: var(--font-body, Manrope, ui-sans-serif, system-ui, sans-serif); } .ds-nav a { color: var(--color-ink-2, oklch(87% 0.005 155)); font-size: 0.875rem; text-decoration: none; transition: color 120ms; } .ds-nav a:hover { color: var(--color-ink, oklch(97% 0.004 155)); text-decoration: underline; } .ds-nav a:focus-visible { outline: 2px solid var(--color-accent, oklch(80% 0.18 150)); outline-offset: 2px; } .ds-nav .ds-wordmark { margin-inline-end: auto; color: var(--color-ink, oklch(97% 0.004 155)); font-family: var(--font-display, Silkscreen, ui-monospace, monospace); font-size: 1.2rem; } .ds-nav a[aria-current] { color: var(--color-ink, oklch(97% 0.004 155)); font-weight: 700; text-decoration: underline 2px var(--color-accent, oklch(80% 0.18 150)); text-underline-offset: 0.35em; }"
+    },
+    {
+      "name": "Tag",
+      "kind": "chip",
+      "refersTo": "tag",
+      "description": "Small outlined kind label, such as Auto, From SLO or Silenced.",
+      "html": "<span class=\"ds-tag\">From SLO</span>",
+      "css": ".ds-tag { display: inline-block; padding: 0 8px; border: 1px solid currentColor; border-radius: 0; color: var(--color-ink, oklch(97% 0.004 155)); font: 400 0.75rem/1.6 var(--font-body, Manrope, ui-sans-serif, system-ui, sans-serif); }"
+    },
+    {
+      "name": "Health badge",
+      "kind": "chip",
+      "refersTo": "health-down",
+      "description": "The health word in its state colour; down inverts to a solid red fill.",
+      "html": "<span class=\"ds-health\" data-health=\"ok\">ok</span> <span class=\"ds-health\" data-health=\"warning\">warning</span> <span class=\"ds-health\" data-health=\"down\">down</span>",
+      "css": ".ds-health { display: inline-block; padding: 0 8px; border: 1px solid currentColor; border-radius: 0; font: 600 0.75rem/1.6 var(--font-body, Manrope, ui-sans-serif, system-ui, sans-serif); } .ds-health[data-health=\"ok\"] { color: var(--color-accent, oklch(80% 0.18 150)); } .ds-health[data-health=\"warning\"] { color: var(--color-warn, oklch(82% 0.15 80)); } .ds-health[data-health=\"critical\"] { color: var(--color-error, oklch(72% 0.17 25)); } .ds-health[data-health=\"down\"] { border-color: var(--color-error, oklch(72% 0.17 25)); background: var(--color-error, oklch(72% 0.17 25)); color: var(--color-paper, oklch(13% 0.006 155)); }"
+    },
+    {
+      "name": "Incident status bar",
+      "kind": "custom",
+      "refersTo": "step-current",
+      "description": "Signature: the incident states as square steps; dashed to come, solid done, green current.",
+      "html": "<ol class=\"ds-steps\"><li class=\"ds-done\">Raised</li><li class=\"ds-done\">Acknowledged</li><li aria-current=\"step\">Investigating</li><li>Mitigating</li><li>Monitoring</li><li>Resolved</li><li>Closed</li></ol>",
+      "css": ".ds-steps { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; font-family: var(--font-body, Manrope, ui-sans-serif, system-ui, sans-serif); } .ds-steps li { padding: 4px 12px; border: 1px dashed var(--color-rule, oklch(42% 0.006 155)); border-radius: 0; color: var(--color-muted, oklch(72% 0.006 155)); font-size: 0.875rem; } .ds-steps li.ds-done { color: var(--color-ink, oklch(97% 0.004 155)); border-style: solid; } .ds-steps li[aria-current=\"step\"] { color: var(--color-accent-ink, oklch(16% 0.03 150)); background: var(--color-accent, oklch(80% 0.18 150)); border: 1px solid var(--color-accent, oklch(80% 0.18 150)); font-weight: 700; }"
+    },
+    {
+      "name": "Section box",
+      "kind": "card",
+      "refersTo": null,
+      "description": "Every observability section and ticketing card: a dashed hairline box on the same paper, no fill, no shadow.",
+      "html": "<section class=\"ds-box\"><h2 class=\"ds-h2\">Checks</h2><p class=\"ds-status\">No uptime checks yet.</p></section>",
+      "css": ".ds-box { padding: 16px 24px; border: 1px dashed var(--color-rule, oklch(42% 0.006 155)); border-radius: 0; background: var(--color-paper, oklch(13% 0.006 155)); color: var(--color-ink, oklch(97% 0.004 155)); font-family: var(--font-body, Manrope, ui-sans-serif, system-ui, sans-serif); } .ds-h2 { margin: 0 0 12px; font: 400 1.2rem/1.25 var(--font-display, Silkscreen, ui-monospace, monospace); } .ds-status { margin: 0; color: var(--color-muted, oklch(72% 0.006 155)); }"
+    },
+    {
+      "name": "Stats and budget meter",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "Headline figures in mono with their meaning in words, and a labelled native meter beside the value.",
+      "html": "<ul class=\"ds-stats\"><li><strong>99.157%</strong> good</li><li><strong>0.58×</strong> burn over the last hour</li></ul><p class=\"ds-budget\">Error budget left: 15.74%<br><meter class=\"ds-meter\" min=\"0\" max=\"100\" low=\"25\" high=\"50\" optimum=\"100\" value=\"15.74\" aria-label=\"Error budget left\"></meter></p>",
+      "css": ".ds-stats { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; color: var(--color-ink, oklch(97% 0.004 155)); font-family: var(--font-body, Manrope, ui-sans-serif, system-ui, sans-serif); } .ds-stats li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; } .ds-stats strong { font: 400 1.44rem var(--font-mono, \"JetBrains Mono\", ui-monospace, monospace); font-variant-numeric: tabular-nums; } .ds-budget { color: var(--color-ink, oklch(97% 0.004 155)); font-family: var(--font-body, Manrope, ui-sans-serif, system-ui, sans-serif); } .ds-meter { inline-size: 100%; block-size: 0.75rem; accent-color: var(--color-accent, oklch(80% 0.18 150)); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Night Shift Console",
+    "overview": "A responder's screen at 3 a.m.: dark, quiet and dense, and the only light on it is what needs them. Every page wears the same near-black paper, the same dashed hairlines and the same square corners, so nothing competes with the reading. Colour is held back until it means something: one phosphor green for focus, the current step, success and the live signal; red and amber only for state.\n\nThe pixel face (Silkscreen) is the console's voice: the wordmark and every heading, set in one weight, uppercase by design of the face itself. Body copy is a plain, legible sans (Manrope), and figures are monospaced (JetBrains Mono) so columns line up and numbers read at a glance. Observability pages add one signature: the signal stream band under the header, and a short staggered rise-in as the page's boxes arrive, both still when motion is not welcome.\n\nThe binding visual reference is `src/Final theme.png`, applied as one theme on every page. Observability pages opt into its signal band with `data-theme=\"ops\"` on `<main>`; ticketing and reading pages use the same theme without it.",
+    "keyCharacteristics": [
+      "Near-black, green-tinted paper; ink in three steps; no pure black or white.",
+      "One accent, phosphor green, never used as decoration.",
+      "Square corners on everything; dashed hairline rules draw every box and row.",
+      "Flat: no shadows anywhere.",
+      "Pixel headings, sans body, monospaced data.",
+      "State is always a word first; colour repeats it."
+    ],
+    "rules": [
+      {
+        "name": "The One Light Rule",
+        "body": "Phosphor Green is the only accent. It marks what is focused, current, healthy or live; if a green element does none of these, remove the green.",
+        "section": "colors"
+      },
+      {
+        "name": "The Word First Rule",
+        "body": "Every state is written (\"Up, 200 in 7 ms\", \"Budget spent\", \"critical\"); red, amber and green only repeat it. A screen read in greyscale loses nothing.",
+        "section": "colors"
+      },
+      {
+        "name": "The Hairline Rule",
+        "body": "A box is a 1px dashed Rule-coloured border on the same paper. If something needs more emphasis, change its words or its type, not its depth.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** put `data-theme=\"ops\"` on `<main>` for every observability page, and nowhere else.",
+      "**Do** take every colour, font and space from the tokens in `apps/web/src/app/tokens.css`; never write a literal colour or `font-family` in a component.",
+      "**Do** write each state as a word first (\"Down: HTTP 503, expected 2xx\", \"Budget spent\"); colour may only repeat it.",
+      "**Do** draw boxes and rows with the 1px dashed Rule hairline, and keep every corner square (0 radius).",
+      "**Do** use JetBrains Mono with tabular figures for numbers that line up or are compared.",
+      "**Do** give every interactive element an instant 2px Phosphor Green focus outline.",
+      "**Do** give motion a `prefers-reduced-motion` fallback, and keep content visible without it.",
+      "**Do** use native controls: `<dialog>`, `<meter>`, checkboxes, radios and selects, styled by the tokens."
+    ],
+    "donts": [
+      "**Don't** add box-shadows or rounded corners.",
+      "**Don't** introduce a second accent colour or use Phosphor Green for decoration.",
+      "**Don't** set body copy, labels or numbers in Silkscreen, or give it a second weight.",
+      "**Don't** signal a state with colour alone, or paint a destructive button red instead of confirming it.",
+      "**Don't** use pure black (`#000`) or pure white (`#fff`); the paper and ink are green-tinted.",
+      "**Don't** reorder or reassign the chart series colours by rank."
+    ]
+  }
+}

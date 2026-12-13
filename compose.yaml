@@ -122,6 +122,7 @@ services:
       args:
         PACKAGE: infrawatch-worker
         MODULE: infrawatch_worker
+        PREPARE: infrawatch_worker.embeddings --download
     image: infrawatch-worker:local
     environment:
       DATABASE_URL: postgresql+asyncpg://infrawatch_app:${DB_APP_PASSWORD}@db:5432/infrawatch
@@ -130,6 +131,8 @@ services:
       SMTP_PORT: "1025"
       MAIL_FROM: infrawatch@infrawatch.local
       WEB_URL: http://localhost:${WEB_PORT:-3000}
+      # Webhook hosts the worker may post to though they resolve privately: test sinks only.
+      WEBHOOK_ALLOW_HOSTS: ${WEBHOOK_ALLOW_HOSTS:-}
     depends_on:
       migrate:
         condition: service_completed_successfully

@@ -1,6 +1,18 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import AlertRulesPage from "./page";
+
+// jsdom has <dialog> without its modal methods: open it, and close it with its return value.
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement, value?: string) {
+    if (value !== undefined) this.returnValue = value;
+    this.open = false;
+    this.dispatchEvent(new Event("close"));
+  };
+});
 
 afterEach(() => {
   cleanup();
@@ -19,6 +31,8 @@ const errors = {
   severity: "P2",
   enabled: true,
   auto: false,
+  log_levels: [],
+  log_query: null,
 };
 const auto = {
   ...errors,
@@ -113,4 +127,130 @@ it("says why when the API refuses", async () => {
   render(<AlertRulesPage />);
 
   expect((await screen.findByRole("status")).textContent).toBe("Error: Not here");
+});
+
+const rulesPage = (extra: Record<string, unknown> = {}) =>
+  answer({
+    "GET /alert-rules": [errors],
+    "GET /threshold-proposals": [],
+    "GET /alerting-settings": { auto_anomaly: false },
+    "GET /services": ["checkout", "payments"],
+    ...extra,
+  });
+
+it("creates a log rule: only that kind's fields show, and the whole rule is sent", async () => {
+  const created = {
+    ...errors,
+    id: "r9",
+    name: "Payment errors",
+    kind: "log",
+    metric: "log lines",
+    threshold: 3,
+    duration_seconds: 300,
+    log_levels: ["error"],
+    log_query: "payment",
+  };
+  const sent = rulesPage({ "POST /alert-rules": created });
+  sent.length = 0;
+  render(<AlertRulesPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "New rule" }));
+
+  const form = await screen.findByRole("form", { name: "New alert rule" });
+  const ask = within(form);
+  expect(ask.getByRole("combobox", { name: "Metric" })).toBeDefined(); // a threshold rule by default; the metric list makes it a combobox
+  fireEvent.click(ask.getByRole("radio", { name: "Log lines" }));
+  expect(ask.queryByRole("combobox", { name: "Metric" })).toBeNull();
+  expect(ask.queryByRole("radio", { name: "Above" })).toBeNull();
+  expect((ask.getByRole("checkbox", { name: "error" }) as HTMLInputElement).checked).toBe(true);
+
+  fireEvent.change(ask.getByRole("textbox", { name: "Name" }), {
+    target: { value: "Payment errors" },
+  });
+  fireEvent.change(ask.getByRole("combobox", { name: "Service" }), {
+    target: { value: "checkout" },
+  });
+  fireEvent.change(ask.getByRole("textbox", { name: /Text to match/ }), {
+    target: { value: "payment" },
+  });
+  fireEvent.change(ask.getByRole("spinbutton", { name: "Lines allowed in the window" }), {
+    target: { value: "3" },
+  });
+  fireEvent.submit(form);
+
+  expect(await screen.findByText("Created Payment errors.")).toBeDefined();
+  const post = sent.find((line) => line.startsWith("POST /alert-rules "))!;
+  expect(JSON.parse(post.slice("POST /alert-rules ".length))).toEqual({
+    name: "Payment errors",
+    service: "checkout",
+    metric: "log lines",
+    kind: "log",
+    comparator: "either",
+    threshold: 3,
+    duration_seconds: 300,
+    severity: "P3",
+    enabled: true,
+    log_levels: ["error"],
+    log_query: "payment",
+  });
+  await waitFor(() => expect(screen.queryByRole("form", { name: "New alert rule" })).toBeNull());
+});
+
+it("edits a rule in place, and shows the API's refusal inside the dialog", async () => {
+  const sent = rulesPage();
+  render(<AlertRulesPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Edit Checkout error rate high" }));
+
+  const form = await screen.findByRole("form", { name: "Edit Checkout error rate high" });
+  const ask = within(form);
+  expect((ask.getByRole("spinbutton", { name: "Threshold" }) as HTMLInputElement).value).toBe("15");
+  expect((ask.getByRole("radio", { name: "P2" }) as HTMLInputElement).checked).toBe(true);
+  fireEvent.change(ask.getByRole("spinbutton", { name: "Threshold" }), {
+    target: { value: "20" },
+  });
+  fireEvent.submit(form);
+
+  // The stub answers 404 for the PUT: the error stays with the form, which stays open.
+  expect(await ask.findByText("Error: Not here")).toBeDefined();
+  const put = sent.find((line) => line.startsWith("PUT /alert-rules/r1 "))!;
+  expect(JSON.parse(put.slice("PUT /alert-rules/r1 ".length))).toMatchObject({
+    threshold: 20,
+    duration_seconds: 60,
+    comparator: "above",
+  });
+});
+
+it("deletes a rule only after the confirmation says so", async () => {
+  const sent = rulesPage({ "DELETE /alert-rules/r1": {} });
+  render(<AlertRulesPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Delete Checkout error rate high" }));
+  const dialog = screen.getByRole("heading", { name: "Delete Checkout error rate high?" })
+    .parentElement as HTMLDialogElement;
+
+  dialog.close("cancel");
+  expect(sent.some((line) => line.startsWith("DELETE"))).toBe(false);
+
+  dialog.showModal();
+  dialog.close("delete");
+  expect(await screen.findByText("Deleted Checkout error rate high.")).toBeDefined();
+  expect(sent).toContain("DELETE /alert-rules/r1");
+});
+
+it("words absence and log rules by what they wait for", async () => {
+  rulesPage({
+    "GET /alert-rules": [
+      { ...errors, id: "a", kind: "absence", comparator: "either", threshold: null, duration_seconds: 300 },
+      {
+        ...errors,
+        id: "l",
+        kind: "log",
+        threshold: 0,
+        duration_seconds: 120,
+        log_levels: ["error", "warning"],
+        log_query: "timeout",
+      },
+    ],
+  });
+  render(<AlertRulesPage />);
+  expect(await screen.findByText("no data for 5 min")).toBeDefined();
+  expect(screen.getByText("more than 0 error or warning lines matching “timeout” in 2 min")).toBeDefined();
 });

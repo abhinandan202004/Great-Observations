@@ -10,7 +10,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "walkthrough": "playwright test e2e/full-loop.spec.ts --output walkthrough"
   },
   "dependencies": {
     "echarts": "^6.1.0",

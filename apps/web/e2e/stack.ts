@@ -21,8 +21,11 @@ export function sql(statement: string): string {
 }
 
 /** A browser of its own for one demo user, signed in through the login page. */
-export async function signedIn(browser: Browser, user: string): Promise<Page> {
-  const page = await (await browser.newContext()).newPage();
+export async function signedIn(browser: Browser, user: string, video?: string): Promise<Page> {
+  // Contexts made here are not the runner's own, so its video option does not reach them.
+  const size = { width: 1280, height: 800 };
+  const options = video ? { viewport: size, recordVideo: { dir: video, size } } : {};
+  const page = await (await browser.newContext(options)).newPage();
   await page.goto("/login");
   await page.getByLabel("Email").fill(`${user}@infrawatch.local`);
   await page.getByLabel("Password").fill(PASSWORD);

@@ -1,6 +1,6 @@
 from datetime import UTC, datetime, timedelta
 
-from infrawatch_core.alerting import Comparator, Rule, breaches, firing_since
+from infrawatch_core.alerting import Comparator, Rule, breaches, firing_since, rolling_counts
 
 T0 = datetime(2026, 11, 19, 9, 0, tzinfo=UTC)
 STALE = timedelta(seconds=30)
@@ -52,3 +52,19 @@ def test_below_rules_fire_on_low_values_and_the_threshold_itself_is_not_a_breach
     assert breaches(low, 0.5)
     assert not breaches(low, 1)
     assert not breaches(RULE, 15)
+
+
+def test_log_counts_roll_over_a_trailing_window_and_fire_from_the_first_minute_over() -> None:
+    start = datetime(2026, 12, 12, 9, tzinfo=UTC)
+    minute = timedelta(minutes=1)
+    counts = [0, 2, 3, 0, 4, 0, 0, 0]  # lines per minute
+    per_minute = [(start + i * minute, float(c)) for i, c in enumerate(counts)]
+
+    totals = rolling_counts(per_minute, timedelta(minutes=3))
+    assert [t for _, t in totals] == [0, 2, 5, 5, 7, 4, 4, 0]
+
+    more_than_4 = Rule(Comparator.ABOVE, 4, timedelta(0))
+    # Minutes 2 to 4 are over 4 lines; minute 5 is back to 4, so nothing is firing at the end.
+    assert firing_since(more_than_4, totals[:5], start + 4 * minute, minute) == start + 2 * minute
+    assert firing_since(more_than_4, totals, start + 7 * minute, minute) is None
+    assert rolling_counts([], timedelta(minutes=3)) == []

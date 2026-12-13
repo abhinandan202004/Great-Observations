@@ -1038,6 +1038,31 @@ dialog::backdrop {
   background: color-mix(in oklch, var(--color-paper) 80%, transparent);
 }
 
+/* ---------- Alert rule editor (O6b) ---------- */
+dialog.rule-editor {
+  max-inline-size: min(40rem, calc(100vw - 2 * var(--space-md)));
+  max-block-size: calc(100dvh - 2 * var(--space-md));
+  overflow-y: auto;
+}
+.rule-form fieldset {
+  display: grid;
+  gap: var(--space-2xs);
+  margin: 0;
+  padding: var(--space-sm);
+  border: var(--rule-hair) solid var(--color-rule);
+}
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-xs);
+}
+/* A choice's one-line explanation sits under its label, aligned with the label text. */
+.choice > .status {
+  flex-basis: 100%;
+  padding-inline-start: 1.75rem;
+}
+
 /* ---------- Dashboards ---------- */
 .panels {
   display: grid;

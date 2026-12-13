@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "asyncpg>=0.30",
+    "fastembed>=0.7",
     "infrawatch-core",
     "sqlalchemy[asyncio]>=2.0.44",
 ]

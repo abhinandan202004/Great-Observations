@@ -43,4 +43,29 @@ group("describe", () => {
       "moved well outside its usual range",
     );
   });
+
+  it("says a series stopped reporting, and counts log lines, rather than naming a range", () => {
+    const host = {
+      ...draft,
+      kind: "absence" as const,
+      metric: "cpu_percent",
+      attrs: { "host.name": "web-1" },
+      comparator: "either" as const,
+      threshold: null,
+    };
+    expect(describe(host, "demo-host")).toMatch(
+      /^cpu_percent on demo-host \(host web-1\) stopped reporting at /,
+    );
+    expect(describe(host, "demo-host")).not.toContain("usual range");
+
+    const slo = { ...draft, kind: "slo" as const, metric: "error budget burn", threshold: null };
+    expect(describe(slo, "checkout")).toMatch(
+      /^checkout's error budget burned faster than allowed from .*, latest 42\.0× the limit\. /,
+    );
+
+    const log = { ...draft, kind: "log" as const, metric: "log lines", threshold: 0 };
+    expect(describe(log, "checkout")).toMatch(
+      /^checkout logged more than 0 matching lines in its window from .*, latest 42\. The alert/,
+    );
+  });
 });

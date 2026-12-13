@@ -1,4 +1,4 @@
-import { expect, type Page, test, type WebSocketRoute } from "@playwright/test";
+import { type Browser, expect, type Page, test, type WebSocketRoute } from "@playwright/test";
 import { compose, email, signedIn, sql } from "./stack";
 
 /** Let the test cut a page's live connection and hold it down until restored. */
@@ -23,6 +23,16 @@ async function cuttable(page: Page) {
       down = false;
     },
   };
+}
+
+// G10.3: every run records each person's browser, so the loop is also the walkthrough: one video
+// per person, named for them (`npm run walkthrough` writes them to walkthrough/; CI keeps them as
+// the "walkthrough" artifact).
+const people: [string, Page][] = [];
+async function join(browser: Browser, user: string): Promise<Page> {
+  const page = await signedIn(browser, user, test.info().outputPath("video"));
+  people.push([user, page]);
+  return page;
 }
 
 const status = (page: Page) => page.locator('[aria-label="Status"] [aria-current="step"]');
@@ -53,7 +63,7 @@ test("a fault becomes an incident that the teams work, document and the caller c
         .toBe("1");
     });
 
-    const support = await signedIn(browser, "support");
+    const support = await join(browser, "support");
     const connection = await cuttable(support);
     let incidentUrl = "";
     let number = "";
@@ -77,7 +87,7 @@ test("a fault becomes an incident that the teams work, document and the caller c
       expect(raised.To.map((to) => to.Address)).toEqual(["payments-team@infrawatch.local"]);
     });
 
-    const developer = await signedIn(browser, "developer");
+    const developer = await join(browser, "developer");
     const move = (to: string) => developer.getByRole("button", { name: `Move to ${to}` }).click();
 
     await test.step("the team works it, and the caller's open page follows live", async () => {
@@ -127,7 +137,7 @@ test("a fault becomes an incident that the teams work, document and the caller c
     });
 
     await test.step("the Incident Commander approves it", async () => {
-      const commander = await signedIn(browser, "commander");
+      const commander = await join(browser, "commander");
       await commander.goto(incidentUrl);
       await commander.getByRole("button", { name: "Approve version 1" }).click();
       await expect(commander.getByText(/the caller can now close the incident/)).toBeVisible();
@@ -143,5 +153,11 @@ test("a fault becomes an incident that the teams work, document and the caller c
   } finally {
     compose("demo-app", "python", "-m", "infrawatch_demo_app.fault", "stop");
     sql(`UPDATE alert_rules SET enabled = false WHERE id = '${ruleId}'`);
+    // A video is finished only once its context closes.
+    for (const [user, page] of people.splice(0)) {
+      await page.context().close();
+      await page.video()?.saveAs(test.info().outputPath(`walkthrough-${user}.webm`));
+      await page.video()?.delete(); // the unnamed original
+    }
   }
 });

@@ -97,6 +97,38 @@ RULES = (
 )
 
 
+class DemoCheck(NamedTuple):
+    name: str
+    service: str
+    url: str
+
+
+# Probed by the worker from inside the compose network.
+CHECKS = (
+    DemoCheck("demo-app health", "checkout", "http://demo-app:8000/health"),
+    DemoCheck("api health", "demo-host", "http://api:8000/health"),
+)
+
+
+class DemoSlo(NamedTuple):
+    name: str
+    service: str
+    kind: str
+    target: float
+    window_days: int
+    latency_ms: int | None = None
+    check: str | None = None
+
+
+# The demo app fails about 0.5% of checkouts and answers in about 60 ms at p95, so these hold
+# with room to spare until a fault runs for a long while.
+SLOS = (
+    DemoSlo("Checkout availability", "checkout", "availability", 99.0, 28),
+    DemoSlo("Checkout latency", "checkout", "latency", 99.0, 28, latency_ms=500),
+    DemoSlo("Demo app up", "checkout", "uptime", 99.9, 7, check="demo-app health"),
+)
+
+
 async def seed(database_url: str) -> None:
     engine = create_async_engine(database_url)
     async with engine.begin() as conn:
@@ -152,9 +184,39 @@ async def seed(database_url: str) -> None:
                 "(name, service_id, metric, comparator, threshold, duration_seconds, severity, "
                 "kind) SELECT :name, id, :metric, :comparator, :threshold, :duration_seconds, "
                 ":severity, :kind "
-                "FROM services WHERE name = :service ON CONFLICT (name) DO NOTHING"
+                # Names are unique among live rules only (0023), so the index is partial.
+                "FROM services WHERE name = :service "
+                "ON CONFLICT (name) WHERE deleted_at IS NULL DO NOTHING"
             ),
             [r._asdict() for r in RULES],
+        )
+        await conn.execute(
+            text(
+                "INSERT INTO uptime_checks (name, service_id, url) "
+                "SELECT :name, id, :url FROM services WHERE name = :service "
+                "ON CONFLICT (name) DO NOTHING"
+            ),
+            [c._asdict() for c in CHECKS],
+        )
+        await conn.execute(
+            text(
+                "INSERT INTO slos (name, service_id, kind, latency_ms, check_id, target, "
+                "window_days) SELECT :name, s.id, :kind, :latency_ms, "
+                "(SELECT id FROM uptime_checks WHERE name = :check), :target, :window_days "
+                "FROM services s WHERE s.name = :service ON CONFLICT (name) DO NOTHING"
+            ),
+            [o._asdict() for o in SLOS],
+        )
+        # Each SLO's burn rule, as the API makes it; skipped once the SLO has a live one.
+        await conn.execute(
+            text(
+                "INSERT INTO alert_rules (name, service_id, metric, comparator, threshold, "
+                "duration_seconds, severity, kind, slo_id) SELECT o.name || ' budget burn', "
+                "o.service_id, 'error budget burn', 'above', NULL, 0, 'P2', 'slo', o.id "
+                "FROM slos o WHERE o.name = ANY(:names) AND NOT EXISTS "
+                "(SELECT 1 FROM alert_rules r WHERE r.slo_id = o.id AND r.deleted_at IS NULL)"
+            ),
+            {"names": [o.name for o in SLOS]},
         )
         # Payments has a weekly rotation; Core Infrastructure has none, to show the no-on-call flag.
         await conn.execute(
@@ -184,8 +246,8 @@ async def seed(database_url: str) -> None:
 def main() -> None:
     asyncio.run(seed(os.environ["DATABASE_URL"]))
     print(
-        f"Seeded {len(TEAMS)} teams, {len(USERS)} users, {len(SERVICES)} services "
-        f"and {len(RULES)} alert rules."
+        f"Seeded {len(TEAMS)} teams, {len(USERS)} users, {len(SERVICES)} services, "
+        f"{len(RULES)} alert rules, {len(CHECKS)} uptime checks and {len(SLOS)} SLOs."
     )
 
 

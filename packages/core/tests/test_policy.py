@@ -19,6 +19,11 @@ def test_only_production_support_raises_incidents() -> None:
     assert raisers == [Role.PRODUCTION_SUPPORT]
 
 
+def test_production_support_and_sres_silence_alerts() -> None:
+    silencers = {role for role in Role if allows([role], Capability.SILENCE_ALERTS)}
+    assert silencers == {Role.PRODUCTION_SUPPORT, Role.SRE}
+
+
 def test_only_admin_manages_users_teams_and_rules() -> None:
     managers = [role for role in Role if allows([role], Capability.MANAGE_USERS_TEAMS_RULES)]
 

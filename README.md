@@ -1,27 +1,27 @@
 # InfraWatch 2.0
 
-Unified observability, incident management and AI-assisted root cause analysis in a single application.
+Unified observability, incident management and enforced post-incident learning in a single application.
 
-> **Project status: Phase 1, milestone M0 (repository foundation).** The repository contains the workspace layout, service skeletons, container builds, continuous integration and the architecture decision records. None of the product capabilities described below is implemented yet; sections that describe commands, ports or behaviour are marked as planned. The authoritative requirements are in [`docs/specification.html`](./docs/specification.html), the delivery plan is in [`docs/phase-1-plan.md`](./docs/phase-1-plan.md), and design decisions are recorded in [`docs/adr/`](./docs/adr/).
+> **Project status: Phase 1 complete (milestones M0 to M10, with the O1 to O7 observability overhaul).** Every capability below marked as built runs from a clean clone with Docker Compose and is checked in CI. The AI layer (Phase 2) and ServiceNow synchronisation (Phase 3) are planned and are marked as such. The authoritative requirements are in [`docs/specification.html`](./docs/specification.html), the delivery record is in [`docs/phase-1-plan.md`](./docs/phase-1-plan.md), and design decisions are recorded in [`docs/adr/`](./docs/adr/).
 
 ---
 
 ## Table of contents
 
 1. [Overview](#overview)
-2. [Planned capabilities](#planned-capabilities)
-3. [Architecture](#architecture)
-4. [Technology stack](#technology-stack)
-5. [Incident lifecycle](#incident-lifecycle)
-6. [Roles](#roles)
-7. [Runbooks and the knowledge base](#runbooks-and-the-knowledge-base)
-8. [AI layer](#ai-layer)
-9. [Repository layout](#repository-layout)
-10. [Getting started](#getting-started)
-11. [Roadmap](#roadmap)
-12. [Acceptance criteria](#acceptance-criteria)
-13. [Testing and continuous integration](#testing-and-continuous-integration)
-14. [Open items](#open-items)
+2. [Quick start](#quick-start)
+3. [Capabilities](#capabilities)
+4. [Architecture](#architecture)
+5. [Technology stack](#technology-stack)
+6. [Incident lifecycle](#incident-lifecycle)
+7. [Roles](#roles)
+8. [Runbooks and the knowledge base](#runbooks-and-the-knowledge-base)
+9. [AI layer (planned)](#ai-layer-planned)
+10. [Repository layout](#repository-layout)
+11. [Testing and continuous integration](#testing-and-continuous-integration)
+12. [Walkthrough and figures](#walkthrough-and-figures)
+13. [Roadmap](#roadmap)
+14. [Acceptance criteria](#acceptance-criteria)
 15. [Contributing](#contributing)
 16. [License](#license)
 
@@ -35,101 +35,157 @@ InfraWatch 2.0 joins these concerns in one workflow with four stages:
 
 | Stage | Description |
 |---|---|
-| **Observe** | A shared, read-only view of system health: infrastructure metrics, application metrics, logs and change events. |
-| **Raise** | Production Support reviews an alert-generated draft, or raises an incident directly, with observability data and other evidence attached. |
-| **Collaborate** | The incident appears in the app and is emailed to the owning team's group address with the on-call engineer in CC. Teams work in parallel against a seven-state progress bar. |
-| **Learn** | An incident cannot be closed until a runbook has been written, reviewed and approved. Approved runbooks form a knowledge base used to predict probable root causes for future incidents. |
+| **Observe** | A shared view of system health: host and application metrics, logs, traces, change events, uptime checks and service level objectives. |
+| **Raise** | An alert creates a *draft*. Production Support reviews it and raises an incident, or raises one directly, with evidence attached. Nobody is emailed about a draft. |
+| **Collaborate** | The incident is emailed to each owning team's group address with the on-call engineer in CC. Teams work in parallel against a seven-state progress bar, and unacknowledged incidents escalate along the rotation. |
+| **Learn** | An incident cannot be closed until a runbook has been written, reviewed and approved by someone other than its writer. Approved runbooks form the knowledge base. |
 
-The platform is built from scratch, with its own collector agent, storage and user interface. It is not layered on Prometheus, Grafana or Loki. ServiceNow integration is optional: the product has its own ticketing and can synchronise with a ServiceNow instance through the Table API.
+The platform is built from scratch, with its own collector agent, OpenTelemetry ingest, storage, alerting and user interface. It is not layered on Prometheus, Grafana or Loki. The product does not claim a new category: commercial observability vendors integrate with ServiceNow, and several products occupy event correlation. Its distinguishing mechanism is the enforced learning loop from signal to an approved runbook in one application.
 
-The primary objective of the first release is a reproducible, end-to-end demonstration at small scale, with an architecture that keeps a path to a production product open.
+## Quick start
 
-## Planned capabilities
+Requirements: Docker with Compose v2, and about 4 GB of free memory. No other tooling is needed to run the product.
 
-**Observability**
-- Own collector agent reporting CPU, memory, disk and network metrics
-- Demo application emitting latency, error-rate and request-rate metrics and structured logs with correlation IDs
-- Change-event webhook for deployments, configuration changes and feature-flag changes
-- Prebuilt per-service dashboards and a simple panel builder
-- A fault-injection command that produces realistic incidents on demand
+```bash
+git clone <repository-url> infrawatch
+cd infrawatch
+cp .env.example .env
+docker compose up --build --wait
+docker compose exec api python -m infrawatch_api.seed
+```
 
-**Alerting**
-- Static threshold rules, statistical anomaly detection and AI-suggested thresholds (human-approved)
-- An alert creates a *draft* incident; nobody is notified until Production Support raises it
-- Deduplication of repeated firings
+The first build takes a few minutes; later starts take seconds. The seed command is safe to run more than once.
 
-**Incident management**
-- Seven-state lifecycle, severity P1 to P4 and SLA timers with breach flags
-- Parallel team tasks under one incident, with assignment inside each team
-- Attachments: frozen metric snapshots, log excerpts, files and screenshots, links and notes
-- Group email per team with the on-call engineer in CC; on-call rotation with automatic escalation
-- Closure only by the caller, after runbook approval; the caller may reject a resolution and reopen
-- Immutable audit log of every change
+Sign in at `http://localhost:3000` with any demo account below. Every account uses the password in `DEMO_USER_PASSWORD` in `.env` (`local-dev-demo-password` in the example file).
 
-**Knowledge and AI**
-- Structured runbooks with a controlled root cause taxonomy
-- Similar-incident retrieval, ranked root cause analysis with cited evidence, runbook drafts and stakeholder communication drafts
-- Shadow-mode evaluation, user feedback, an offline benchmark and a staleness health-check
+| Account | Role |
+|---|---|
+| `support@infrawatch.local` | Production Support |
+| `developer@infrawatch.local` | Developer, lead of the Payments Platform team |
+| `sre@infrawatch.local` | SRE, lead of the Core Infrastructure team |
+| `admin@infrawatch.local` | Admin |
+| `commander@infrawatch.local` | Incident Commander |
+| `comms@infrawatch.local` | Comms |
+| `viewer@infrawatch.local` | Read-only viewer |
+| `stakeholder@infrawatch.local` | Business stakeholder |
 
-**Integration (optional)**
-- Two-way ServiceNow synchronisation with idempotency keys
+Then follow one incident through the whole lifecycle:
+
+1. Inject a fault into the demo checkout service:
+   ```bash
+   docker compose exec demo-app python -m infrawatch_demo_app.fault error-burst --minutes 4
+   ```
+   The faults are `cpu-spike`, `error-burst`, `bad-deploy` and `dependency-latency`; `stop` ends one early.
+2. Within about two minutes the error-rate rule fires. As `support`, open **Drafts** and raise the draft as an incident.
+3. Open **Mailpit** (`http://localhost:8025`) to see the group email with the on-call in CC.
+4. As `developer`, move the incident through Acknowledged to Resolved, and write the runbook.
+5. As `commander`, approve the runbook; as `support`, the caller, close the incident.
+
+Local endpoints:
+
+| Service | Address |
+|---|---|
+| Web application | `http://localhost:3000` |
+| API and interactive documentation | `http://localhost:8000/docs` |
+| Demo application | `http://localhost:8080/health` |
+| Mailpit inbox | `http://localhost:8025` |
+| RustFS console (object storage) | `http://localhost:9001` |
+
+## Capabilities
+
+**Observability** (built)
+- Own collector agent reporting CPU, memory, disk and network per host, with a bounded on-disk buffer.
+- OpenTelemetry ingest over OTLP/HTTP for metrics, logs and traces (`/v1/metrics`, `/v1/logs`, `/v1/traces`), alongside the agent's own endpoints; labels are kept on every series and log line.
+- A server health suite: a fleet page of every host's health and a detail page per host.
+- A metrics explorer (group, filter, rate, long ranges from rollups), prebuilt per-service dashboards and shared dashboards.
+- A logs explorer (search, attributes, counts, live tail) and traces with APM figures and a service map; logs link to their traces.
+- Uptime checks that probe HTTP(S) URLs on a schedule, and service level objectives (availability, latency, uptime) with error budgets.
+- Change events for deployments, configuration and feature flags, shown on charts.
+- A fault-injection command on the demo application that produces realistic incidents on demand.
+
+**Alerting** (built)
+- Threshold, statistical anomaly, absence, log and SLO burn-rate rules, managed in the web application by Admins.
+- An alert creates a *draft*; nobody is emailed until Production Support raises it. Repeat firings fold into the open draft or its incident.
+- Threshold suggestions from a statistical recommender, applied only after an Admin approves them.
+- P1 and P2 alerts page each team's Slack or Teams channel; generic webhooks are signed with HMAC-SHA256; each channel has a minimum severity.
+- Silences mute pages for a service, a rule or labelled series; silenced alerts stay visible.
+
+**Incident management** (built)
+- Seven-state lifecycle, severity P1 to P4 and SLA timers with breach flags.
+- Parallel team tasks under one incident, with assignment inside each team.
+- Attachments: frozen metric snapshots, log excerpts, files and screenshots up to 10 MB, links and notes.
+- Group email per team with the on-call engineer in CC; on-call rotations with automatic escalation.
+- Live incident pages over WebSocket, recovering missed updates after a dropped connection.
+- Closure only by the caller, after runbook approval; the caller may reject a resolution and reopen.
+- An insert-only audit log of every change, with before and after.
+
+**Knowledge** (built)
+- Structured runbooks with a controlled root-cause taxonomy, versions, reviews and full-text search.
+- Similar past incidents for each incident, scored by a local embedding model over incident text and approved runbooks; an approved runbook is searchable within 30 s.
+- Import of past incidents and their runbooks from sanitised JSON or CSV, reporting each row accepted or rejected:
+  `docker compose exec -T api python -m infrawatch_api.importer - --as admin@infrawatch.local < past.json`
+
+**AI** (planned, Phase 2)
+- Ranked root-cause analysis with cited evidence, runbook and communication drafts, shadow-mode evaluation and an offline benchmark. See [AI layer](#ai-layer-planned).
+
+**Integration** (planned, Phase 3)
+- Two-way ServiceNow synchronisation through the Table API.
 
 ## Architecture
+
+The full architecture page, with a diagram of every service, store and flow, is [`docs/architecture.html`](./docs/architecture.html). In summary:
 
 ```mermaid
 flowchart LR
     subgraph Sources
         DEMO[Demo app\nfault injection] --> AGENT[Collector agent]
-        CICD[CI/CD and config\nchange webhooks]
+        OTEL[OpenTelemetry\nSDKs and collectors]
+        CICD[Change-event\nwebhooks]
     end
 
     subgraph Backend["Backend (FastAPI)"]
-        INGEST[Ingest API]
-        API[Incident and workflow API\nAuth, RBAC, WebSocket, audit]
-        WORKER[Worker\nalerts, SLA, escalation,\nemail, embeddings, staleness]
-        AI[AI service\nRCA and drafts]
+        API[API\ningest, OTLP, auth, RBAC,\nWebSocket, audit]
+        WORKER[Worker\nalert rules, SLOs, uptime probes,\nSLA, escalation, email, chat]
     end
 
     subgraph Persistence
-        PG[(PostgreSQL\nTimescaleDB + pgvector)]
+        PG[(PostgreSQL\nTimescaleDB)]
         OBJ[(RustFS\nattachments)]
     end
 
-    AGENT --> INGEST
-    CICD --> INGEST
-    INGEST --> PG
+    AGENT --> API
+    OTEL --> API
+    CICD --> API
     API <--> PG
     API <--> OBJ
     WORKER <--> PG
-    AI <--> PG
-
-    UI[Next.js UI] <-->|REST + WebSocket| API
-    AI --> LLM[LLM provider\nswappable]
-    WORKER --> MAIL[Mailpit SMTP]
-    WORKER -.->|optional| SNOW[ServiceNow\nTable API]
+    UI[Next.js web app] <-->|REST + WebSocket| API
+    WORKER --> MAIL[SMTP\nMailpit locally]
+    WORKER --> CHAT[Slack, Teams,\nsigned webhooks]
+    WORKER -->|probes| URLS[Monitored URLs]
 ```
 
 **Design principles**
 
 - **Server-side enforcement.** State transitions, permissions, mandatory fields and closure rules are enforced in the API, never only in the interface.
-- **Degrade gracefully.** Failure of the LLM, ServiceNow or the mail provider must not block the core incident workflow.
-- **Configuration over code.** LLM provider, SMTP target, SLA values, retention and taxonomy are configuration.
-- **Reproducibility.** One command starts the system from a clean clone; every quoted metric is regenerated by a script in the repository.
+- **Nothing pages without a person.** Alerts become drafts; a human decides what reaches a team.
+- **Degrade gracefully.** Failure of the mail provider, a chat channel or (in Phase 2) the LLM does not block the incident workflow; outgoing messages are queued and retried.
+- **Configuration over code.** SMTP target, SLA values, escalation, retention and taxonomy are configuration.
+- **Reproducibility.** One command starts the system from a clean clone; every quoted figure is produced by a script in the repository.
 
 ## Technology stack
 
 | Concern | Choice |
 |---|---|
-| Backend | Python, FastAPI |
-| Frontend | Next.js |
-| Database | PostgreSQL with TimescaleDB (time series) and pgvector (embeddings) |
+| Backend | Python 3.12, FastAPI, SQLAlchemy Core, Alembic |
+| Frontend | Next.js (App Router), React, ECharts |
+| Database | PostgreSQL with TimescaleDB (hypertables, continuous aggregates, retention) |
 | Object storage | RustFS (S3-compatible; replaces the archived MinIO, see ADR 0017) |
 | Email (development) | Mailpit |
-| Real-time transport | WebSockets |
-| Authentication | Local accounts, JWT, role-based access control |
-| AI | Provider-agnostic LLM interface; retrieval through pgvector |
-| Deployment | Docker Compose first; cloud deployment later |
-| Testing | pytest, Vitest, Playwright |
+| Real-time transport | WebSockets fed by PostgreSQL LISTEN/NOTIFY |
+| Authentication | Local accounts, short-lived JWTs, rotating HttpOnly refresh cookies, role-based access control |
+| Deployment | Docker Compose |
+| Testing | pytest, Vitest, Playwright, and live check scripts against the running stack |
 | CI | GitHub Actions |
 
 ## Incident lifecycle
@@ -149,18 +205,18 @@ stateDiagram-v2
 
 Regression to an earlier active state is permitted with a recorded reason. The API rejects every transition that is not defined. Only the caller (the user who raised the incident) can close it.
 
-**Severity and SLA defaults**
+**Severity, SLA and escalation defaults** (editable by an Admin on the SLA policy page)
 
 | Severity | Acknowledge within | Resolve within | Escalate if unacknowledged |
 |---|---|---|---|
 | P1 | 5 minutes | 4 hours | 10 minutes |
 | P2 | 15 minutes | 8 hours | 10 minutes |
-| P3 | 1 hour | 3 days | Configurable |
-| P4 | 4 hours | 7 days | Configurable |
+| P3 | 1 hour | 3 days | 60 minutes |
+| P4 | 4 hours | 7 days | Never |
 
 ## Roles
 
-Production Support, Developer, SRE, Admin, Incident Commander, Comms, Read-only viewer and Business stakeholder. *Team lead* is a membership attribute that grants assignment rights within a team and runbook approval rights. The full permission matrix is in the specification. Business stakeholders and read-only viewers see incident status and impact only, without logs or attachments.
+Production Support, Developer, SRE, Admin, Incident Commander, Comms, Read-only viewer and Business stakeholder. *Team lead* is a membership attribute that grants assignment rights within a team and runbook approval rights. Business stakeholders and read-only viewers see incident status and impact only, without logs or attachments. The permission matrix is in the specification, and [`apps/api/tests/test_permission_matrix.py`](./apps/api/tests/test_permission_matrix.py) checks every route against every role.
 
 ## Runbooks and the knowledge base
 
@@ -175,133 +231,108 @@ The runbook is the gate between **Resolved** and **Closed**, and the primary sou
 | Workaround applied | Yes |
 | Similar incidents | Yes |
 
-The resolver writes the runbook, a team lead or Incident Commander approves it or returns it with comments, and only then can the caller close the incident. Submission with any required field empty is rejected by the server.
+The resolver writes the runbook, a team lead or Incident Commander approves it or returns it with comments (never its own writer), and only then can the caller close the incident. Submission with any required field empty is rejected by the server. Versions and reviews are insert-only.
 
-Default root cause categories: Code or deploy; Configuration; Capacity or infrastructure; Dependency or third party; Data; Security; Process or human.
+Root-cause categories: Code or deploy; Configuration; Capacity or infrastructure; Dependency or third party; Data; Security; Process or human.
 
-## AI layer
+## AI layer (planned)
 
-The AI layer has two tiers.
+Phase 2 adds two tiers.
 
-1. **Retrieval.** Runbooks and incidents are embedded and stored in pgvector. A new incident retrieves its most similar predecessors.
+1. **Retrieval.** Runbooks and incidents are embedded and stored with pgvector. A new incident retrieves its most similar predecessors.
 2. **Reasoning.** A provider-agnostic LLM interface receives the current evidence and the retrieved runbooks and returns a ranked list of probable root causes, each with a confidence value and the specific supporting evidence.
 
 Principles:
 
 - **Human in the loop.** Every AI output is labelled as AI-generated, is editable, and is never sent, saved as final or applied without an explicit human action.
-- **Measured before trusted.** Predictions run in shadow mode and are scored against the approved runbook's root cause. User-facing suggestions are enabled only after accuracy meets a target fixed in advance.
+- **Measured before trusted.** Predictions run in shadow mode and are scored against the approved runbook's root cause. User-facing suggestions are enabled only after top-3 accuracy reaches at least 70% on a held-out set.
 - **Resilient.** If the model is unavailable, the incident workflow continues and the interface says that suggestions are unavailable.
 - **Cold start.** With no history, data comes from a synthetic corpus, live fault injection on the demo application, and an import command for sanitised past incidents.
 
 ## Repository layout
 
-The top-level structure below exists as of milestone M0; the applications inside it are skeletons. Directories marked *(planned)* are created when their first content is delivered. The layout is described in [ADR 0002](./docs/adr/0002-repository-layout-and-python-workspace.md).
+The layout is described in [ADR 0002](./docs/adr/0002-repository-layout-and-python-workspace.md).
 
 ```text
 infrawatch/
 ├── apps/
-│   ├── api/            FastAPI service
-│   ├── web/            Next.js application
-│   ├── worker/         Alerts, SLA, escalation, email, embeddings, jobs
+│   ├── api/            FastAPI service: REST, OTLP ingest, WebSocket, migrations, seed
+│   ├── web/            Next.js application, with Vitest and Playwright tests (e2e/)
+│   ├── worker/         Alert evaluation, SLOs, uptime probes, SLA, escalation, email, chat
 │   ├── agent/          Collector agent
-│   └── demo-app/       Sample application with fault injection
+│   └── demo-app/       Simulated checkout service with fault injection
 ├── packages/
-│   └── core/           Pure domain logic: state machine, permissions, SLA, escalation
-├── deploy/             Container image definitions; Compose files from M1
+│   └── core/           Pure domain logic: state machine, permissions, SLA, escalation,
+│                       alerting, anomaly detection, SLO burn rates
+├── deploy/             Container images and database initialisation
 ├── docs/
 │   ├── specification.html
-│   ├── architecture/   Architecture documentation (planned)
+│   ├── architecture.html
+│   ├── phase-1-plan.md
 │   └── adr/            Architecture decision records
-├── scripts/            Seed, fault injection, import, evaluation (planned)
-├── tests/
-│   └── e2e/            Playwright end-to-end tests (planned)
-├── .github/workflows/  CI pipelines
-├── docker-compose.yml  (planned, M1)
+├── scripts/            Live checks against the running stack, and the figures report
+├── .github/workflows/  CI pipeline
+├── compose.yaml
 ├── pyproject.toml      uv workspace and shared Python tool configuration
 ├── uv.lock
 ├── .env.example
+├── PRODUCT.md          Product context for design work
+├── DESIGN.md           The interface's design system
 ├── CONTRIBUTING.md
 └── README.md
 ```
 
-## Getting started
+## Testing and continuous integration
 
-> The environment skeleton (milestone M1) runs today: every service starts and reports healthy, and the demo data loads. Product features arrive in later milestones.
+Every push runs, in GitHub Actions:
 
-```bash
-git clone <repository-url> infrawatch
-cd infrawatch
-cp .env.example .env
-docker compose up --build --wait
-docker compose exec api python -m infrawatch_api.seed
-```
+- **Lint and types:** Ruff and mypy (strict) for each Python package; ESLint and TypeScript for the web application.
+- **Unit tests:** pytest and Vitest with coverage; the core domain logic (state machine, permissions, SLA and escalation) must keep at least 95% coverage.
+- **Integration against real services:** the Compose stack starts from `.env.example` alone, every health check must pass within two minutes, the seed runs twice, and the `scripts/check-*.sh` suite exercises the API against real PostgreSQL/TimescaleDB, RustFS and Mailpit: telemetry, OTLP, alerting, notifications, escalation, attachments, runbooks, live updates, uptime and SLOs, and audit coverage.
+- **End to end:** Playwright runs the full loop in real browsers, from fault injection to caller closure, inside an eight-minute limit, plus the observability pages.
+- **Secrets:** a gitleaks scan.
 
-Local endpoints:
+A failing check blocks merging to the main branch. To run the live checks locally, start the stack, seed it, and run any script from the repository root, for example `bash scripts/check-incidents.sh`.
 
-| Service | Address |
-|---|---|
-| Web application | `http://localhost:3000` |
-| API and interactive documentation | `http://localhost:8000/docs` |
-| Demo application | `http://localhost:8080/health` |
-| Mailpit inbox | `http://localhost:8025` |
-| RustFS console (object storage) | `http://localhost:9001` |
+## Walkthrough and figures
 
-The seed command loads demo users for every role, two teams with group email addresses and the demo service catalogue; it is safe to run more than once. A fault-injection command (milestone M2) will then trigger an incident that can be followed through the whole lifecycle.
+- **Walkthrough.** Every Playwright run of the full loop records each person's browser (Production Support, the developer and the Incident Commander) as a video. CI keeps them as the `walkthrough` artifact; locally, with the stack running:
+  ```bash
+  cd apps/web && npm ci && npx playwright install chromium
+  E2E_BASE_URL=http://localhost:3000 npm run walkthrough
+  ```
+  The videos are written to `apps/web/walkthrough/`.
+- **Figures.** `bash scripts/report-metrics.sh --since '30 days'` reports MTTA in drills (from raising to the first acknowledgement) and duplicate reduction (alert firings against drafts to review) from the running stack's own records. It prints "no drills" rather than a number when there is no data. Figures from automated runs measure the test's own speed, not a person's; quote only figures from drills worked by people.
 
 ## Roadmap
 
-| Phase | Theme | Delivers |
+| Phase | Theme | State |
 |---|---|---|
-| **P1** | Incident loop | Environment, telemetry, dashboards, static and anomaly alerts, draft-to-raise flow, lifecycle, attachments, email, on-call and escalation, runbooks with approval and closure rules, RBAC and audit, tests and CI |
-| **P2** | AI layer | Embeddings and similar incidents, ranked RCA with evidence, AI-suggested thresholds, runbook and comms drafts, shadow mode, feedback, offline benchmark, staleness job, import path |
-| **P3** | Hardening and reach | ServiceNow synchronisation, full Grafana-style dashboard builder, cloud deployment, tracing ingestion (candidate) |
-
-There is no fixed deadline. A thin vertical slice through all four stages is preferred over polishing any single stage in isolation.
+| **P1** | Incident loop and observability | Complete: environment, telemetry and OTLP, server health, explorer and dashboards, logs, traces and APM, alerting and channels, SLOs and uptime, draft-to-raise flow, lifecycle, attachments, email, on-call and escalation, runbooks with approval and closure rules, RBAC and audit, tests and CI |
+| **P2** | AI layer | Planned in [`docs/phase-2-plan.md`](./docs/phase-2-plan.md): embeddings and similar incidents, ranked RCA with evidence, runbook and comms drafts, shadow mode, feedback, offline benchmark, staleness job, import path |
+| **P3** | Reach | Planned: ServiceNow synchronisation, cloud deployment |
 
 ## Acceptance criteria
 
-The project is accepted against 62 pass/fail checks, grouped into eleven gates. The full wording is in the specification, where the checks can be ticked off interactively.
+The project is accepted against 62 pass/fail checks, grouped into eleven gates. The full wording is in the specification, where the checks can be ticked off interactively; [`docs/phase-1-plan.md`](./docs/phase-1-plan.md) records which milestone verifies each one.
 
-| Gate | Area | Checks |
-|---|---|---|
-| G0 | Environment | 3 |
-| G1 | Telemetry | 6 |
-| G2 | Dashboards and alerting | 6 |
-| G3 | Incident lifecycle | 9 |
-| G4 | Attachments, notifications and on-call | 7 |
-| G5 | Runbooks | 6 |
-| G6 | AI and root cause analysis | 10 |
-| G7 | ServiceNow synchronisation | 3 |
-| G8 | Security and audit | 5 |
-| G9 | Quality and CI | 4 |
-| G10 | The demonstration | 3 |
-
-Representative checks:
-
-- Only the original caller can move an incident to Closed; any other user receives a 403.
-- Closure is blocked until a lead has approved a complete runbook.
-- Invalid status transitions are rejected by the API, not merely hidden in the interface.
-- A fired alert creates a draft and notifies no one until Production Support raises it.
-- The LLM provider can be swapped by configuration alone, and the core workflow survives LLM failure.
-- Top-3 root cause accuracy on a held-out set meets a target set before the run, and the result is published.
-- Every metric quoted in portfolio material is regenerated by a script in the repository.
-
-## Testing and continuous integration
-
-- **Unit tests:** pytest (backend) and Vitest (frontend), with an agreed coverage floor on the state machine, permissions, SLA and escalation logic.
-- **API integration tests:** run against real PostgreSQL/TimescaleDB and RustFS containers.
-- **End-to-end tests:** Playwright runs the full loop from fault injection to caller closure.
-- **Continuous integration:** GitHub Actions runs lint, type checks, tests and a Docker build on every push; a failing check blocks merging to the main branch.
-
-## Open items
-
-- ServiceNow field mapping for the Table API (deferred to Phase 3)
-
-The remaining former open items were resolved on 2026-11-09; see the [Phase 1 implementation plan](./docs/phase-1-plan.md). In summary: top-3 root cause accuracy target of at least 70% (G6.3), a 90% line and branch coverage floor on core logic (G9.1), a Python collector agent with a bounded on-disk buffer, and a defined WebSocket replay and back-pressure policy.
+| Gate | Area | Checks | State |
+|---|---|---|---|
+| G0 | Environment | 3 | Verified in CI |
+| G1 | Telemetry | 6 | Verified in CI |
+| G2 | Dashboards and alerting | 6 | Verified in CI |
+| G3 | Incident lifecycle | 9 | Verified in CI |
+| G4 | Attachments, notifications and on-call | 7 | Verified in CI |
+| G5 | Runbooks | 6 | Verified in CI |
+| G6 | AI and root cause analysis | 10 | Phase 2 |
+| G7 | ServiceNow synchronisation | 3 | Phase 3 |
+| G8 | Security and audit | 5 | Verified in CI |
+| G9 | Quality and CI | 4 | Verified in CI |
+| G10 | The demonstration | 3 | Verified, except the AI accuracy figure in G10.3 (Phase 2) |
 
 ## Contributing
 
-Development setup, the checks enforced by CI, working practices and the branch protection settings are described in [CONTRIBUTING.md](./CONTRIBUTING.md). Proposed changes to the requirements should be raised against the specification.
+Development setup, the checks enforced by CI, working practices and the branch protection settings are described in [CONTRIBUTING.md](./CONTRIBUTING.md). Product context for design work is in [PRODUCT.md](./PRODUCT.md), and the interface's design system in [DESIGN.md](./DESIGN.md). Proposed changes to the requirements should be raised against the specification.
 
 ## License
 

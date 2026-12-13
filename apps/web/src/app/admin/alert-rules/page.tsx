@@ -1,21 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { getJson, postJson, putJson } from "@/lib/api";
-
-type Rule = {
-  id: string;
-  name: string;
-  service: string;
-  metric: string;
-  kind: "threshold" | "anomaly";
-  comparator: "above" | "below" | "either";
-  threshold: number | null;
-  duration_seconds: number;
-  severity: string;
-  enabled: boolean;
-  auto: boolean;
-};
+import Link from "next/link";
+import { useEffect, useId, useRef, useState } from "react";
+import { deleteJson, getJson, postJson, putJson } from "@/lib/api";
+import { type Rule, type RuleBody, RuleForm } from "./rule-form";
 
 type Proposal = {
   id: string;
@@ -28,18 +16,37 @@ type Proposal = {
 
 type Settings = { auto_anomaly: boolean };
 
+/** A window or wait in words: seconds while short, minutes after. */
+function span(seconds: number): string {
+  return seconds < 120 ? `${seconds} s` : `${Math.round(seconds / 60)} min`;
+}
+
 /** What the rule fires on, in words. */
 function condition(rule: Rule): string {
+  if (rule.kind === "slo") return "its error budget burns too fast";
+  if (rule.kind === "absence") return `no data for ${span(rule.duration_seconds)}`;
+  if (rule.kind === "log") {
+    const levels = rule.log_levels.length ? `${rule.log_levels.join(" or ")} ` : "";
+    const text = rule.log_query ? ` matching “${rule.log_query}”` : "";
+    return `more than ${rule.threshold} ${levels}lines${text} in ${span(rule.duration_seconds)}`;
+  }
   if (rule.threshold === null) {
     return rule.comparator === "either"
       ? "outside its learned range"
       : `${rule.comparator} its learned range`;
   }
-  return `${rule.comparator} ${rule.threshold} for ${rule.duration_seconds} s`;
+  return `${rule.comparator} ${rule.threshold} for ${span(rule.duration_seconds)}`;
 }
 
 export default function AlertRulesPage() {
+  const id = useId();
+  const editor = useRef<HTMLDialogElement>(null);
+  const confirm = useRef<HTMLDialogElement>(null);
   const [rules, setRules] = useState<Rule[] | null>(null);
+  const [services, setServices] = useState<string[]>([]);
+  // The rule open in the editor: null for a new one, undefined while the editor is shut.
+  const [editing, setEditing] = useState<Rule | null | undefined>(undefined);
+  const [deleting, setDeleting] = useState<Rule | null>(null);
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [auto, setAuto] = useState(false);
   const [busy, setBusy] = useState(""); // what a request is running for: "auto", a rule or a proposal id
@@ -57,7 +64,26 @@ export default function AlertRulesPage() {
         setAuto(settings.auto_anomaly);
       })
       .catch((reason) => setMessage(String(reason)));
+    getJson<string[]>("/services")
+      .then(setServices)
+      .catch(() => setServices([]));
   }, []);
+
+  // Open the dialog once the form for this rule is in it, so focus lands inside the form.
+  useEffect(() => {
+    if (editing !== undefined) editor.current?.showModal();
+  }, [editing]);
+
+  const reload = () => getJson<Rule[]>("/alert-rules").then(setRules);
+
+  async function save(body: RuleBody) {
+    const saved = editing
+      ? await putJson<Rule>(`/alert-rules/${editing.id}`, body)
+      : await postJson<Rule>("/alert-rules", body);
+    editor.current?.close();
+    setMessage(editing ? `Saved ${saved.name}.` : `Created ${saved.name}.`);
+    await reload();
+  }
 
   /** Run one request at a time; its outcome, or its error, is announced in the status line. */
   async function act(id: string, run: () => Promise<string>) {
@@ -105,6 +131,10 @@ export default function AlertRulesPage() {
       <h1>Alert rules</h1>
       <p role="status">{message}</p>
 
+      <button type="button" onClick={() => setEditing(null)}>
+        New rule
+      </button>
+
       <label className="switch">
         {/* Native switch where supported (Safari); elsewhere an ordinary checkbox, same meaning. */}
         <input
@@ -128,7 +158,7 @@ export default function AlertRulesPage() {
                 <th>Fires when</th>
                 <th>Severity</th>
                 <th>State</th>
-                <th>Threshold</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -136,6 +166,7 @@ export default function AlertRulesPage() {
                 <tr key={rule.id}>
                   <th scope="row">
                     {rule.name} {rule.auto && <span className="tag">Auto</span>}
+                    {rule.slo_id && <span className="tag">From SLO</span>}
                   </th>
                   <td>
                     {rule.metric} on {rule.service}
@@ -144,15 +175,44 @@ export default function AlertRulesPage() {
                   <td>{rule.severity}</td>
                   <td>{rule.enabled ? "Enabled" : "Disabled"}</td>
                   <td>
-                    {rule.kind === "threshold" && (
-                      <button
-                        type="button"
-                        aria-label={`Suggest a threshold for ${rule.name}`}
-                        aria-disabled={busy === rule.id || undefined}
-                        onClick={() => suggest(rule)}
+                    {rule.slo_id ? (
+                      // Its SLO owns it: the API refuses changes made here.
+                      <Link
+                        href={`/slos/${rule.slo_id}`}
+                        aria-label={`Change ${rule.name} on its SLO`}
                       >
-                        Suggest
-                      </button>
+                        Change on its SLO
+                      </Link>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          aria-label={`Edit ${rule.name}`}
+                          onClick={() => setEditing(rule)}
+                        >
+                          Edit
+                        </button>{" "}
+                        <button
+                          type="button"
+                          aria-label={`Delete ${rule.name}`}
+                          onClick={() => {
+                            setDeleting(rule);
+                            confirm.current?.showModal();
+                          }}
+                        >
+                          Delete
+                        </button>{" "}
+                        {rule.kind === "threshold" && (
+                          <button
+                            type="button"
+                            aria-label={`Suggest a threshold for ${rule.name}`}
+                            aria-disabled={busy === rule.id || undefined}
+                            onClick={() => suggest(rule)}
+                          >
+                            Suggest
+                          </button>
+                        )}
+                      </>
                     )}
                   </td>
                 </tr>
@@ -191,6 +251,43 @@ export default function AlertRulesPage() {
           ))}
         </ul>
       )}
+
+      <dialog ref={editor} className="rule-editor" onClose={() => setEditing(undefined)}>
+        {editing !== undefined && (
+          <RuleForm
+            key={editing?.id ?? "new"}
+            rule={editing}
+            services={services}
+            onSave={save}
+            onCancel={() => editor.current?.close()}
+          />
+        )}
+      </dialog>
+
+      <dialog
+        ref={confirm}
+        aria-labelledby={`${id}-confirm`}
+        onClose={(e) => {
+          const target = deleting;
+          if (e.currentTarget.returnValue === "delete" && target) {
+            act(target.id, async () => {
+              await deleteJson(`/alert-rules/${target.id}`);
+              await reload();
+              return `Deleted ${target.name}.`;
+            });
+          }
+          e.currentTarget.returnValue = "";
+        }}
+      >
+        <h1 id={`${id}-confirm`}>Delete {deleting?.name}?</h1>
+        <p>It stops firing. Drafts and incidents it made keep its name.</p>
+        <form method="dialog" className="filters">
+          <button value="cancel" autoFocus>
+            Keep it
+          </button>
+          <button value="delete">Delete</button>
+        </form>
+      </dialog>
     </main>
   );
 }

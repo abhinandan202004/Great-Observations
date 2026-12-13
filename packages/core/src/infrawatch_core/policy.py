@@ -27,6 +27,7 @@ class Capability(StrEnum):
     APPROVE_COMMS = "approve_comms"
     GIVE_AI_FEEDBACK = "give_ai_feedback"
     MANAGE_USERS_TEAMS_RULES = "manage_users_teams_rules"
+    SILENCE_ALERTS = "silence_alerts"  # mute pages during maintenance (O6b)
 
 
 class Scope(StrEnum):
@@ -51,6 +52,7 @@ _GRANTS: dict[Role, dict[Capability, Scope]] = {
         Capability.UPDATE_STATUS: Scope.OWN_INCIDENTS,
         Capability.ASSIGN: Scope.LEAD,
         Capability.GIVE_AI_FEEDBACK: _ANY,
+        Capability.SILENCE_ALERTS: _ANY,
     },
     Role.DEVELOPER: {
         Capability.VIEW_TELEMETRY: _ANY,
@@ -74,6 +76,7 @@ _GRANTS: dict[Role, dict[Capability, Scope]] = {
         Capability.APPROVE_RUNBOOK: Scope.LEAD,
         Capability.MANAGE_ONCALL: Scope.OWN_TEAM,
         Capability.GIVE_AI_FEEDBACK: _ANY,
+        Capability.SILENCE_ALERTS: _ANY,
     },
     Role.ADMIN: {
         Capability.VIEW_TELEMETRY: _ANY,

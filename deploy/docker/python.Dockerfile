@@ -32,6 +32,12 @@ COPY apps ./apps
 
 RUN uv sync --frozen --no-dev --no-editable --package "${PACKAGE}"
 
+# A module to run once at build time, e.g. the worker fetching its embedding model (ADR 0026),
+# so a start never downloads anything. Other images get an empty /opt/models.
+ARG PREPARE=""
+ENV FASTEMBED_CACHE_PATH=/opt/models
+RUN mkdir -p /opt/models && if [ -n "${PREPARE}" ]; then /opt/venv/bin/python -m ${PREPARE}; fi
+
 # ---------------------------------------------------------------- runtime
 FROM ${PYTHON_IMAGE} AS runtime
 
@@ -43,10 +49,13 @@ RUN groupadd --system app && useradd --system --gid app --no-create-home app \
     && install -d -o app -g app /var/lib/infrawatch
 
 COPY --from=build /opt/venv /opt/venv
+COPY --from=build --chown=app:app /opt/models /opt/models
 
 ENV PATH=/opt/venv/bin:${PATH} \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
+    FASTEMBED_CACHE_PATH=/opt/models \
+    HF_HUB_OFFLINE=1 \
     APP_MODULE=${MODULE}
 
 USER app
