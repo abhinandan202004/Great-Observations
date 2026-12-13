@@ -67,16 +67,22 @@ wait_until 60 "checkout request metrics" "SELECT count(DISTINCT m.metric) = 3
   AND m.metric IN ('request_rate_per_s', 'error_rate_percent', 'latency_p95_ms')"
 
 echo "G1.3: logs arrive with correlation ids and are searchable by service, level, time and text"
-wait_until 60 "checkout logs" "SELECT count(*) > 0 AND bool_and(correlation_id IS NOT NULL) FROM log_entries"
+# Only the demo app's own recent lines: other checks send OTLP lines that rightly have no correlation id.
+wait_until 60 "checkout logs" "SELECT count(*) > 0 AND bool_and(l.correlation_id IS NOT NULL)
+  FROM log_entries l JOIN services s ON s.id = l.service_id
+  WHERE s.name = 'checkout' AND l.time > now() - INTERVAL '2 minutes'"
 checks_start=$(utc_now)
 all="/logs?since=2000-01-01T00:00:00Z"
 found=$(api "${all}&service=checkout&level=info&q=completed&limit=5")
 [ "$(echo "${found}" | count '"correlation_id":"')" -ge 1 ]
 [ "$(echo "${found}" | count '"level":"info"')" = "$(echo "${found}" | count '"level"')" ]
-[ "$(api "${all}&service=demo-host")" = "[]" ]
+# Other checks log as demo-host too, so the filter is judged by what it lets through, not by emptiness.
+hosts=$(api "${all}&service=demo-host")
+[ "$(echo "${hosts}" | count '"service":"demo-host"')" = "$(echo "${hosts}" | count '"service"')" ]
+[ "$(echo "${hosts}" | count '"service":"checkout"')" = 0 ]
 [ "$(api "${all}&until=2000-01-02T00:00:00Z")" = "[]" ]
 [ "$(api "${all}&q=nosuchwordanywhere")" = "[]" ]
-one_id=$(sql "SELECT correlation_id FROM log_entries LIMIT 1")
+one_id=$(sql "SELECT correlation_id FROM log_entries WHERE correlation_id IS NOT NULL LIMIT 1")
 [ "$(api "${all}&q=${one_id}" | count '"correlation_id"')" = 1 ]
 
 echo "G1.4: signed change events of every kind are stored; a bad signature is refused"
