@@ -58,6 +58,11 @@ group("describe", () => {
     );
     expect(describe(host, "demo-host")).not.toContain("usual range");
 
+    const slo = { ...draft, kind: "slo" as const, metric: "error budget burn", threshold: null };
+    expect(describe(slo, "checkout")).toMatch(
+      /^checkout's error budget burned faster than allowed from .*, latest 42\.0× the limit\. /,
+    );
+
     const log = { ...draft, kind: "log" as const, metric: "log lines", threshold: 0 };
     expect(describe(log, "checkout")).toMatch(
       /^checkout logged more than 0 matching lines in its window from .*, latest 42\. The alert/,

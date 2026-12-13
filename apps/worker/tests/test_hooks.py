@@ -59,6 +59,14 @@ def test_absence_and_anomaly_pages_say_what_happened() -> None:
     assert ("Series", "") not in absent.facts  # a series without labels names none
 
 
+def test_an_slo_page_says_how_much_faster_the_budget_burns_than_allowed() -> None:
+    page = describe(rule(kind="slo", metric="error budget burn"), "checkout", "{}", [(NOW, 2.25)])
+    assert page.facts[-1] == (
+        "Reading",
+        "the error budget is burning 2.2x faster than the alert allows",
+    )
+
+
 def test_a_log_page_counts_lines_and_a_webhook_gets_the_alert_as_fields() -> None:
     log = rule(kind="log", metric="log lines", threshold=0.0, duration_seconds=300)
     page = describe(log, "checkout", "{}", [(NOW, 7.0)])

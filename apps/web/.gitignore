@@ -12,6 +12,7 @@
 
 # testing
 /coverage
+/walkthrough
 
 # next.js
 /.next/

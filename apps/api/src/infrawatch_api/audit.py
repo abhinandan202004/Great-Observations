@@ -1,6 +1,8 @@
 """Audit writer: one row per mutating call, written in the same transaction as the change."""
 
 import json
+from collections.abc import Mapping
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import text
@@ -29,3 +31,19 @@ async def record(
             "detail": json.dumps(detail or {}),
         },
     )
+
+
+def change(before: Mapping[str, Any] | None, after: Mapping[str, Any] | None) -> dict[str, str]:
+    """An audit detail of before and after: ``from`` unless created, ``to`` unless deleted.
+
+    An update names only the fields that changed; values are JSON, so the detail stays text.
+    """
+    keys = sorted({*(before or {}), *(after or {})})
+    if before is not None and after is not None:
+        keys = [key for key in keys if before.get(key) != after.get(key)]
+    detail = {}
+    if before is not None:
+        detail["from"] = json.dumps({key: before.get(key) for key in keys}, default=str)
+    if after is not None:
+        detail["to"] = json.dumps({key: after.get(key) for key in keys}, default=str)
+    return detail

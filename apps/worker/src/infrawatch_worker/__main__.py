@@ -19,6 +19,8 @@ from infrawatch_worker.escalation import sweep
 from infrawatch_worker.hooks import deliver as post_pages
 from infrawatch_worker.hooks import http_post
 from infrawatch_worker.mail import deliver, smtp_sender
+from infrawatch_worker.slos import record as record_slos
+from infrawatch_worker.uptime import probe_due
 
 Job = Callable[[AsyncConnection], Awaitable[int]]
 
@@ -83,6 +85,18 @@ async def run(database_url: str) -> None:
             float(os.environ.get("ESCALATION_SWEEP_SECONDS", "15")),
             lambda conn: sweep(conn, datetime.now(UTC)),
             "escalations made",
+        ),
+        periodic(
+            engine,
+            float(os.environ.get("UPTIME_POLL_SECONDS", "5")),
+            probe_due,
+            "uptime checks probed",
+        ),
+        periodic(
+            engine,
+            float(os.environ.get("SLO_RECORD_SECONDS", "30")),
+            lambda conn: record_slos(conn, datetime.now(UTC)),
+            "SLO minutes recorded",
         ),
     )
 

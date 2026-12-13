@@ -10,7 +10,7 @@ export type Rule = {
   name: string;
   service: string;
   metric: string;
-  kind: Kind;
+  kind: Kind | "slo"; // "slo" rules belong to an SLO and are never edited here
   comparator: "above" | "below" | "either";
   threshold: number | null;
   duration_seconds: number;
@@ -19,6 +19,7 @@ export type Rule = {
   auto: boolean;
   log_levels: string[];
   log_query: string | null;
+  slo_id?: string | null;
 };
 export type RuleBody = Omit<Rule, "id" | "auto">;
 
@@ -43,7 +44,7 @@ export function RuleForm(props: {
   const { rule } = props;
   const id = useId();
   const form = useRef<HTMLFormElement>(null);
-  const [kind, setKind] = useState<Kind>(rule?.kind ?? "threshold");
+  const [kind, setKind] = useState<Kind>((rule?.kind ?? "threshold") as Kind);
   const [service, setService] = useState(rule?.service ?? "");
   const [metrics, setMetrics] = useState<string[]>([]);
   const [problem, setProblem] = useState("");

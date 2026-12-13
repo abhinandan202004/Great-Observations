@@ -6,9 +6,9 @@
     "semantic_hash": ""
   },
   ".github/workflows/ci.yml": {
-    "mtime": 1797023101.1188543,
-    "seen": 1797023652.7894306,
-    "ast_hash": "e5f65546f318c03296e18e1c62248477",
+    "mtime": 1797149955.822419,
+    "seen": 1797150483.94871,
+    "ast_hash": "32ef8dd0a2260acbcc35cb576a76034d",
     "semantic_hash": ""
   },
   "apps/agent/pyproject.toml": {
@@ -54,9 +54,9 @@
     "semantic_hash": ""
   },
   "apps/api/src/infrawatch_api/main.py": {
-    "mtime": 1797022134.8843977,
-    "seen": 1797023652.7894306,
-    "ast_hash": "83a0d1ed4c70444ad5374eccc023d81e",
+    "mtime": 1797025620.0695124,
+    "seen": 1797027241.6155858,
+    "ast_hash": "f7f4f60521fa125555c2621033ccd841",
     "semantic_hash": ""
   },
   "apps/api/tests/test_api_health.py": {
@@ -96,9 +96,9 @@
     "semantic_hash": ""
   },
   "apps/web/package.json": {
-    "mtime": 1796081545.6142826,
-    "seen": 1796083501.6404915,
-    "ast_hash": "99dd972b110d8c89c780c928bd0ce83f",
+    "mtime": 1797149388.569771,
+    "seen": 1797150483.94871,
+    "ast_hash": "91ac8384dab1cd417fd65335a0de3f16",
     "semantic_hash": ""
   },
   "apps/web/src/app/layout.tsx": {
@@ -114,9 +114,9 @@
     "semantic_hash": "83502aa8385ced36b21eca4085efdf8f"
   },
   "apps/web/src/app/page.tsx": {
-    "mtime": 1797022340.5501437,
-    "seen": 1797023652.7900522,
-    "ast_hash": "08017b8a1e0d0f026c5451edd496d42f",
+    "mtime": 1797026286.5457425,
+    "seen": 1797027241.6155858,
+    "ast_hash": "d0895eee00ebe2907a21c1a43859be6a",
     "semantic_hash": ""
   },
   "apps/web/tsconfig.json": {
@@ -144,9 +144,9 @@
     "semantic_hash": "6be0d37fecc6eb751534390b5db79811"
   },
   "apps/worker/src/infrawatch_worker/__main__.py": {
-    "mtime": 1797019833.9904199,
-    "seen": 1797023652.7900522,
-    "ast_hash": "fec4bbe2da6c33c41d9b05146d6a8c79",
+    "mtime": 1797025465.8157997,
+    "seen": 1797027241.6155858,
+    "ast_hash": "7e2ec2d1289f5c7b0db9974cac98a13d",
     "semantic_hash": ""
   },
   "apps/worker/tests/test_worker_entrypoint.py": {
@@ -210,9 +210,9 @@
     "semantic_hash": "c9d2050600d78d0bdbda45ce9bf40180"
   },
   "README.md": {
-    "mtime": 1794815283.7976394,
-    "seen": 1794860559.8337994,
-    "ast_hash": "7c86b57561d777143995414a1c949e03",
+    "mtime": 1797150210.6007743,
+    "seen": 1797150483.94871,
+    "ast_hash": "1b46f00b0d0d76037dffadae929e47b0",
     "semantic_hash": ""
   },
   "apps/agent/README.md": {
@@ -354,15 +354,15 @@
     "semantic_hash": "9a69b9f64554551b5bd86c503ddf9a36"
   },
   "docs/adr/README.md": {
-    "mtime": 1797023434.335938,
-    "seen": 1797023652.7900522,
-    "ast_hash": "fdc2797bb6ce58f79d076c79b3945e9f",
+    "mtime": 1797027039.93577,
+    "seen": 1797027241.627781,
+    "ast_hash": "1ca7312a14c8dd09daf9a73570365276",
     "semantic_hash": ""
   },
   "docs/phase-1-plan.md": {
-    "mtime": 1796081547.9058065,
-    "seen": 1796083501.6420143,
-    "ast_hash": "9e0cd03a97e25c00d0ff7ee8f359cd69",
+    "mtime": 1797150304.4826791,
+    "seen": 1797150483.9530113,
+    "ast_hash": "09110fd1271225025abf51269e79f685",
     "semantic_hash": ""
   },
   "docs/specification.html": {
@@ -396,9 +396,9 @@
     "semantic_hash": ""
   },
   "apps/api/src/infrawatch_api/seed.py": {
-    "mtime": 1796240148.7378125,
-    "seen": 1796243693.9591053,
-    "ast_hash": "b2d3284371ddd836b03bc3fdc8375a4e",
+    "mtime": 1797025714.944582,
+    "seen": 1797027241.6155858,
+    "ast_hash": "4663ab16fa73637273608f9a60509971",
     "semantic_hash": ""
   },
   "apps/api/tests/test_seed_data.py": {
@@ -588,27 +588,27 @@
     "semantic_hash": ""
   },
   "apps/api/src/infrawatch_api/audit.py": {
-    "mtime": 1795465406.248444,
-    "seen": 1795467254.8131387,
-    "ast_hash": "f542948c149bb5801503a6adcc11157e",
+    "mtime": 1797148909.951965,
+    "seen": 1797150483.94871,
+    "ast_hash": "8cd9f034ed6f65a9f153c4b5d915c432",
     "semantic_hash": ""
   },
   "apps/api/tests/test_permission_matrix.py": {
-    "mtime": 1797022145.6809323,
-    "seen": 1797023652.7900522,
-    "ast_hash": "7320ae392ef2cbfa8d28fb4e4a2ec4dd",
+    "mtime": 1797025620.0711043,
+    "seen": 1797027241.6155858,
+    "ast_hash": "231ae3160225d55b67f67d63c52b1fc3",
     "semantic_hash": ""
   },
   "packages/core/src/infrawatch_core/policy.py": {
-    "mtime": 1796081548.2155697,
-    "seen": 1796083501.6404915,
-    "ast_hash": "7595417c91b0b17d81b878a44664c453",
+    "mtime": 1797023785.0473795,
+    "seen": 1797027241.627781,
+    "ast_hash": "99c4acf892da148856b88298ca7337c0",
     "semantic_hash": ""
   },
   "packages/core/tests/test_policy.py": {
-    "mtime": 1795465419.3232315,
-    "seen": 1795467254.8234186,
-    "ast_hash": "68b47e741eb3fbcec1b2a6f9ead79d84",
+    "mtime": 1797023785.0473795,
+    "seen": 1797027241.627781,
+    "ast_hash": "75ba1dc1bda14dda26f96afd7533bd0b",
     "semantic_hash": ""
   },
   "apps/api/src/infrawatch_api/accounts.py": {
@@ -750,9 +750,9 @@
     "semantic_hash": ""
   },
   "apps/api/src/infrawatch_api/drafts.py": {
-    "mtime": 1797022134.8843977,
-    "seen": 1797023652.7894306,
-    "ast_hash": "fa5e2efc881c3b5bfc6e37222b1de9ae",
+    "mtime": 1797149070.4849174,
+    "seen": 1797150483.94871,
+    "ast_hash": "0bd1ac9c36411716b3cc4ec1fe25f1e2",
     "semantic_hash": ""
   },
   "apps/api/src/infrawatch_api/migrations/versions/0008_alert_rules_and_drafts.py": {
@@ -774,21 +774,21 @@
     "semantic_hash": ""
   },
   "apps/web/src/app/nav.tsx": {
-    "mtime": 1797022340.547317,
-    "seen": 1797023652.7900522,
-    "ast_hash": "bebc33ce3815cd38e0c25ba35615393e",
+    "mtime": 1797026286.5437098,
+    "seen": 1797027241.6155858,
+    "ast_hash": "31b1c2c8d929b0f7be218bb9c0ff53df",
     "semantic_hash": ""
   },
   "apps/web/src/lib/drafts.test.ts": {
-    "mtime": 1797021369.597781,
-    "seen": 1797023652.7900522,
-    "ast_hash": "05ef314b7eb6f17f4683cdb132ad5dd6",
+    "mtime": 1797025500.940241,
+    "seen": 1797027241.6155858,
+    "ast_hash": "6ccca4ebd8396fd26086a31fd5b4bff2",
     "semantic_hash": ""
   },
   "apps/web/src/lib/drafts.ts": {
-    "mtime": 1797022293.836047,
-    "seen": 1797023652.7900522,
-    "ast_hash": "7f9b786ead3c1567461fd90cc2105ffb",
+    "mtime": 1797025500.940241,
+    "seen": 1797027241.6155858,
+    "ast_hash": "332b97a45f29498b3255ac0e0a7832fd",
     "semantic_hash": ""
   },
   "apps/web/src/lib/user-invalid.test.tsx": {
@@ -804,9 +804,9 @@
     "semantic_hash": ""
   },
   "apps/worker/src/infrawatch_worker/alerts.py": {
-    "mtime": 1797022038.2776127,
-    "seen": 1797023652.7900522,
-    "ast_hash": "70df97d2932e191dbea0181c121b53e2",
+    "mtime": 1797025465.985328,
+    "seen": 1797027241.6155858,
+    "ast_hash": "f770275070b334ec039dc35ec597a923",
     "semantic_hash": ""
   },
   "packages/core/src/infrawatch_core/alerting.py": {
@@ -1104,15 +1104,15 @@
     "semantic_hash": ""
   },
   "apps/web/e2e/full-loop.spec.ts": {
-    "mtime": 1796081545.5176065,
-    "seen": 1796083501.6404915,
-    "ast_hash": "d2c2a15f81873859dcb6173ca526e0d5",
+    "mtime": 1797149904.0438976,
+    "seen": 1797150483.94871,
+    "ast_hash": "3071269d291c6f86a0507b2664cf7803",
     "semantic_hash": ""
   },
   "apps/web/e2e/stack.ts": {
-    "mtime": 1796240148.7754445,
-    "seen": 1796243693.960614,
-    "ast_hash": "37ba1b8c294e5a9c108724323f081d67",
+    "mtime": 1797149525.1651657,
+    "seen": 1797150483.94871,
+    "ast_hash": "5eed1c7065938dcb65ec43f190c98aff",
     "semantic_hash": ""
   },
   "apps/web/playwright.config.ts": {
@@ -1140,9 +1140,9 @@
     "semantic_hash": ""
   },
   "apps/web/src/app/admin/alert-rules/page.tsx": {
-    "mtime": 1797021566.5933058,
-    "seen": 1797023652.7900522,
-    "ast_hash": "5836cd755f1fc63686e6a86e447b93e2",
+    "mtime": 1797026187.1095545,
+    "seen": 1797027241.6155858,
+    "ast_hash": "c7766f63d9648a778be305b24c4fedaa",
     "semantic_hash": ""
   },
   "packages/core/src/infrawatch_core/anomaly.py": {
@@ -1434,9 +1434,9 @@
     "semantic_hash": ""
   },
   "docs/architecture.html": {
-    "mtime": 1797019834.2806609,
-    "seen": 1797023652.7900522,
-    "ast_hash": "3d828ee1681553a53f9e843b2db81ef6",
+    "mtime": 1797150251.2442627,
+    "seen": 1797150483.9530113,
+    "ast_hash": "063cc5ae4336fdebd60ecd380b0fdb7e",
     "semantic_hash": ""
   },
   "src/Final theme.png": {
@@ -1470,15 +1470,15 @@
     "semantic_hash": ""
   },
   "apps/worker/src/infrawatch_worker/hooks.py": {
-    "mtime": 1797021945.2367425,
-    "seen": 1797023652.7900522,
-    "ast_hash": "4bfdb71ac1fc90fdf27003c736b2d682",
+    "mtime": 1797025479.931105,
+    "seen": 1797027241.6155858,
+    "ast_hash": "77b9f4eb588cc833c2a720f8d87ae641",
     "semantic_hash": ""
   },
   "apps/worker/tests/test_hooks.py": {
-    "mtime": 1797022012.1060379,
-    "seen": 1797023652.7900522,
-    "ast_hash": "cb5c9d30c2a0e684e0761d25b98384ef",
+    "mtime": 1797025479.931105,
+    "seen": 1797027241.6155858,
+    "ast_hash": "7315c7c540b76935143a1f32e307cc56",
     "semantic_hash": ""
   },
   "packages/core/src/infrawatch_core/chat.py": {
@@ -1830,9 +1830,9 @@
     "semantic_hash": ""
   },
   "apps/api/src/infrawatch_api/silences.py": {
-    "mtime": 1797022794.1491044,
-    "seen": 1797023652.7894306,
-    "ast_hash": "e7cb2d02b356a69c0dd199c95a75f7fe",
+    "mtime": 1797023785.049405,
+    "seen": 1797027241.6155858,
+    "ast_hash": "0979e1e7a0111301a1acac05f407a9e3",
     "semantic_hash": ""
   },
   "apps/api/tests/test_alert_rules.py": {
@@ -1848,15 +1848,15 @@
     "semantic_hash": ""
   },
   "apps/web/e2e/alerting.spec.ts": {
-    "mtime": 1797023315.7059386,
-    "seen": 1797023652.7900522,
-    "ast_hash": "f6701fda6fc90ca784d0832299d01d46",
+    "mtime": 1797023793.3828025,
+    "seen": 1797027241.6155858,
+    "ast_hash": "0f1094d443aa706c1a032141f14f062e",
     "semantic_hash": ""
   },
   "apps/web/src/app/admin/alert-rules/rule-form.tsx": {
-    "mtime": 1797021694.6864164,
-    "seen": 1797023652.7900522,
-    "ast_hash": "aa9c02a817f59e42653c8642264108bd",
+    "mtime": 1797026158.9494371,
+    "seen": 1797027241.6155858,
+    "ast_hash": "660d09e7af9316db9db7816e1d3d74f3",
     "semantic_hash": ""
   },
   "apps/web/src/app/silences/page.test.tsx": {
@@ -1872,15 +1872,183 @@
     "semantic_hash": ""
   },
   "scripts/check-alerting.sh": {
-    "mtime": 1797022794.1491044,
-    "seen": 1797023652.7900522,
-    "ast_hash": "0ccc41f875d3379d0a13b0acef51adb2",
+    "mtime": 1797023785.052489,
+    "seen": 1797027241.627781,
+    "ast_hash": "95cae06a3cfb941282d7024857cf4f09",
     "semantic_hash": ""
   },
   "docs/adr/0023-rule-editing-log-rules-silences-and-webhooks.md": {
-    "mtime": 1797023428.4350958,
-    "seen": 1797023652.7900522,
-    "ast_hash": "7df0dfed4472d8e0501fd1841b4db389",
+    "mtime": 1797023785.0509193,
+    "seen": 1797027241.627781,
+    "ast_hash": "f3e6693474f9491516ebfe3f97e523e1",
+    "semantic_hash": ""
+  },
+  "apps/api/src/infrawatch_api/migrations/versions/0024_slos_uptime.py": {
+    "mtime": 1797024443.9541342,
+    "seen": 1797027241.6155858,
+    "ast_hash": "4a1b834bf410d241eacc2d8bf1b70dcb",
+    "semantic_hash": ""
+  },
+  "apps/api/src/infrawatch_api/slos.py": {
+    "mtime": 1797148909.951965,
+    "seen": 1797150483.94871,
+    "ast_hash": "9b95f2d4700eac4fb26cf221c5625809",
+    "semantic_hash": ""
+  },
+  "apps/api/src/infrawatch_api/uptime.py": {
+    "mtime": 1797148909.951965,
+    "seen": 1797150483.94871,
+    "ast_hash": "68287c962926b911385486c1c5e2f1e4",
+    "semantic_hash": ""
+  },
+  "apps/api/tests/test_slos.py": {
+    "mtime": 1797148928.906742,
+    "seen": 1797150483.94871,
+    "ast_hash": "0adb98067764d218c4d630634742b65e",
+    "semantic_hash": ""
+  },
+  "apps/web/e2e/slo-uptime.spec.ts": {
+    "mtime": 1797026872.8403473,
+    "seen": 1797027241.6155858,
+    "ast_hash": "25a2343734a6cc6e06bf375b0938e57e",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/slos/[id]/page.tsx": {
+    "mtime": 1797026263.2542353,
+    "seen": 1797027241.6155858,
+    "ast_hash": "9fecf8fa6b7cd44e2299c0ec1dc95533",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/slos/[id]/slo.tsx": {
+    "mtime": 1797026872.8403473,
+    "seen": 1797027241.6155858,
+    "ast_hash": "5e18e4332625b83443e644d6dfd81de7",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/slos/budget.tsx": {
+    "mtime": 1797026262.724601,
+    "seen": 1797027241.6155858,
+    "ast_hash": "3aabb4df19bedc4f333e456ac0f105a0",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/slos/page.test.tsx": {
+    "mtime": 1797027008.717663,
+    "seen": 1797027241.6155858,
+    "ast_hash": "b477e0577b532fd307e2b57c5567c0b2",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/slos/page.tsx": {
+    "mtime": 1797026262.5693529,
+    "seen": 1797027241.6155858,
+    "ast_hash": "7e515ccff41f8d90c2a11ecfbcf43c57",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/slos/slo-form.tsx": {
+    "mtime": 1797026220.8178127,
+    "seen": 1797027241.6155858,
+    "ast_hash": "c32547b2701b27a1179febaf5eb2f63c",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/uptime/check-form.tsx": {
+    "mtime": 1797024786.471615,
+    "seen": 1797027241.6155858,
+    "ast_hash": "330a5eef17cd877d088a08c88f17a2bc",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/uptime/page.test.tsx": {
+    "mtime": 1797024850.373159,
+    "seen": 1797027241.6155858,
+    "ast_hash": "e9c322236d170d965495ce651a4ef360",
+    "semantic_hash": ""
+  },
+  "apps/web/src/app/uptime/page.tsx": {
+    "mtime": 1797024816.8817587,
+    "seen": 1797027241.6155858,
+    "ast_hash": "150d3ab9b90201e103de679d63a15d2c",
+    "semantic_hash": ""
+  },
+  "apps/worker/src/infrawatch_worker/slos.py": {
+    "mtime": 1797025970.1144004,
+    "seen": 1797027241.6155858,
+    "ast_hash": "f27211982f6cd975bc4a49ab8da6e6ca",
+    "semantic_hash": ""
+  },
+  "apps/worker/src/infrawatch_worker/uptime.py": {
+    "mtime": 1797024483.742796,
+    "seen": 1797027241.6155858,
+    "ast_hash": "681acec8eaf009723cde0e5d07f56d95",
+    "semantic_hash": ""
+  },
+  "apps/worker/tests/test_uptime.py": {
+    "mtime": 1797024495.2883477,
+    "seen": 1797027241.6155858,
+    "ast_hash": "aa70762c2933418915f0440a1b7921a7",
+    "semantic_hash": ""
+  },
+  "packages/core/src/infrawatch_core/slo.py": {
+    "mtime": 1797025398.8481166,
+    "seen": 1797027241.627781,
+    "ast_hash": "bd61658348d2377e72b38f21b309611d",
+    "semantic_hash": ""
+  },
+  "packages/core/src/infrawatch_core/uptime.py": {
+    "mtime": 1797024441.2140846,
+    "seen": 1797027241.627781,
+    "ast_hash": "0dc4deb5b0292458799dc8ed0031b1d5",
+    "semantic_hash": ""
+  },
+  "packages/core/tests/test_slo.py": {
+    "mtime": 1797025423.4715235,
+    "seen": 1797027241.627781,
+    "ast_hash": "5abf3e8db4f625086d4c697fc07ed075",
+    "semantic_hash": ""
+  },
+  "packages/core/tests/test_uptime.py": {
+    "mtime": 1797024441.5044162,
+    "seen": 1797027241.627781,
+    "ast_hash": "a110eb3dc4a749332b51c45df172e4ed",
+    "semantic_hash": ""
+  },
+  "scripts/check-uptime-slo.sh": {
+    "mtime": 1797149082.4435384,
+    "seen": 1797150483.94871,
+    "ast_hash": "b1b3054a666eb6439d6f905195d02c54",
+    "semantic_hash": ""
+  },
+  "docs/adr/0024-slos-and-uptime-checks.md": {
+    "mtime": 1797027039.5324674,
+    "seen": 1797027241.627781,
+    "ast_hash": "0931a908bf6e77b277f051365b9b78df",
+    "semantic_hash": ""
+  },
+  ".impeccable/design.json": {
+    "mtime": 1797148010.5572748,
+    "seen": 1797150483.94871,
+    "ast_hash": "6c93aa89e529cec1579c41715f7629cb",
+    "semantic_hash": ""
+  },
+  "scripts/check-audit-coverage.sh": {
+    "mtime": 1797149318.0250704,
+    "seen": 1797150483.94871,
+    "ast_hash": "be551593693eb74b8f9705aa713ee492",
+    "semantic_hash": ""
+  },
+  "scripts/report-metrics.sh": {
+    "mtime": 1797149943.9298093,
+    "seen": 1797150483.94871,
+    "ast_hash": "2a49f965a76dc7f23b070eb461070363",
+    "semantic_hash": ""
+  },
+  "DESIGN.md": {
+    "mtime": 1797147895.8149765,
+    "seen": 1797150483.94871,
+    "ast_hash": "a82afc68626178c63a911565a87aa658",
+    "semantic_hash": ""
+  },
+  "PRODUCT.md": {
+    "mtime": 1797078327.016303,
+    "seen": 1797150483.94871,
+    "ast_hash": "2bb17cf637e68145562a8a992cda4095",
     "semantic_hash": ""
   },
   "apps/web/package-lock.json": {

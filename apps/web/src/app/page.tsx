@@ -21,6 +21,8 @@ const OBSERVABILITY = [
   ["/traces", "Traces", "Follow one request through every service it touched."],
   ["/services", "Services", "Rate, errors and latency of every traced service."],
   ["/service-map", "Service map", "Which services and databases call which."],
+  ["/uptime", "Uptime", "URLs probed on a schedule, and how often they answered."],
+  ["/slos", "SLOs", "Promises over a rolling window, and how much error budget is left."],
   ["/drafts", "Drafts", "Alerts waiting to become incidents."],
   ["/silences", "Silences", "Mute a service’s pages during maintenance."],
   [

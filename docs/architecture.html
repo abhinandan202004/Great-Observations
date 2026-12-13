@@ -118,7 +118,7 @@ footer li { break-inside: avoid; margin-block-end: var(--space-2xs); }
     <figure class="map">
       <svg viewBox="0 0 1000 470" role="img" aria-labelledby="map-title map-desc">
         <title id="map-title">The InfraWatch system map</title>
-        <desc id="map-desc">Agents, OpenTelemetry senders and the demo app post telemetry to the API. The API writes it to TimescaleDB and serves queries from it. The worker reads TimescaleDB every 15 seconds to raise alert drafts and escalations, and sends queued email to Mailpit every 5 seconds. The web app proxies the browser’s calls to the API, and the API pushes live incident events to the browser over a WebSocket. Attachments are stored in RustFS.</desc>
+        <desc id="map-desc">Agents, OpenTelemetry senders and the demo app post telemetry to the API. The API writes it to TimescaleDB and serves queries from it. The worker reads TimescaleDB every 15 seconds to raise alert drafts and escalations, probes uptime URLs, counts each SLO’s good and bad events every 30 seconds, and sends queued email and chat posts every 5 seconds. The web app proxies the browser’s calls to the API, and the API pushes live incident events to the browser over a WebSocket. Attachments are stored in RustFS.</desc>
         <defs>
           <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 10 5 0 10z"/></marker>
           <marker id="arrow-key" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head-key" d="M0 0 10 5 0 10z"/></marker>
@@ -156,7 +156,7 @@ footer li { break-inside: avoid; margin-block-end: var(--space-2xs); }
         <!-- worker, mail, storage -->
         <rect class="box" x="680" y="330" width="300" height="74"/>
         <text class="name" x="696" y="360">Worker</text>
-        <text class="note" x="696" y="382">alerts and escalation every 15 s</text>
+        <text class="note" x="696" y="382">alerts, SLOs, uptime, escalation</text>
         <rect class="box" x="400" y="380" width="200" height="74"/>
         <text class="name" x="416" y="410">Mailpit</text>
         <text class="note" x="416" y="432">email; Slack, Teams posts</text>
@@ -220,6 +220,7 @@ footer li { break-inside: avoid; margin-block-end: var(--space-2xs); }
           <tr><td>metrics_1h</td><td>Per-hour rollup, built from the minute one</td><td>1 year</td></tr>
           <tr><td>log_entries</td><td>Logs with labels and trace ids</td><td>30 days</td></tr>
           <tr><td>spans</td><td>Trace spans</td><td>7 days</td></tr>
+          <tr><td>slo_minutes</td><td>Each SLO’s good and total events per minute</td><td>90 days</td></tr>
           <tr><td>incidents, audit</td><td>Tickets, their events, and every change made</td><td>Forever</td></tr>
         </tbody>
       </table>
@@ -237,8 +238,9 @@ footer li { break-inside: avoid; margin-block-end: var(--space-2xs); }
   <section class="part" id="alerting" aria-labelledby="alerting-h">
     <h2 id="alerting-h">Alerting</h2>
     <div class="cols">
-      <p>Every 15 s the worker checks each rule against the latest data: thresholds, anomalies and hosts that stopped reporting. A breach becomes a draft, one per series, and a P1 or P2 draft is posted to its team’s Slack and Teams channels at once. A person raises the draft as an incident.</p>
-      <p>Incidents carry SLA clocks, on-call rotations and escalation. Email and chat posts go through an outbox table that the worker drains every 5 s, so nothing is lost if the mail server or Slack is down.</p>
+      <p>Every 15 s the worker checks each rule against the latest data: thresholds, anomalies, series that stopped reporting, matching log lines, and SLO error budgets burning too fast. A breach becomes a draft, one per series, and repeat firings fold into it. A person raises the draft as an incident.</p>
+      <p>A firing pages each channel whose minimum severity it meets: Slack, Teams, or a webhook signed with HMAC-SHA256. A silence mutes those pages but keeps the draft. Email and chat posts go through an outbox table that the worker drains every 5 s, so nothing is lost if the mail server or Slack is down. Incidents carry SLA clocks, on-call rotations and escalation.</p>
+      <p>Uptime checks are probed on their schedule and written as ordinary samples, <code>uptime_up</code> and <code>uptime_response_ms</code>. Every 30 s the worker copies each SLO’s good and total events per minute into <code>slo_minutes</code>, so an SLO outlives the raw spans behind it.</p>
     </div>
   </section>
 
@@ -252,7 +254,7 @@ footer li { break-inside: avoid; margin-block-end: var(--space-2xs); }
 
   <section class="part" id="running" aria-labelledby="running-h">
     <h2 id="running-h">Running it</h2>
-    <p><code>docker compose up -d</code> starts the stack; the <code>migrate</code> container applies the schema first.</p>
+    <p><code>docker compose up -d</code> starts the stack; the <code>migrate</code> container applies the schema first. <code>docker compose exec api python -m infrawatch_api.seed</code> loads the demo users, teams, rules, uptime checks and SLOs.</p>
     <div class="scroll">
       <table>
         <thead><tr><th scope="col">Address</th><th scope="col">What answers</th></tr></thead>
@@ -282,6 +284,10 @@ footer li { break-inside: avoid; margin-block-end: var(--space-2xs); }
       <li><a href="adr/0018-otlp-ingest-and-label-model.md">OpenTelemetry ingest and labels</a></li>
       <li><a href="adr/0019-rollups-retention-and-query-sources.md">Rollups, retention and query sources</a></li>
       <li><a href="adr/0020-chat-notifications-through-the-outbox.md">Chat notifications through the outbox</a></li>
+      <li><a href="adr/0021-shared-dashboards.md">Shared dashboards</a></li>
+      <li><a href="adr/0022-traces-and-apm-from-raw-spans.md">Traces and APM from raw spans</a></li>
+      <li><a href="adr/0023-rule-editing-log-rules-silences-and-webhooks.md">Rule editing, log rules, silences and webhooks</a></li>
+      <li><a href="adr/0024-slos-and-uptime-checks.md">SLOs, error budgets and uptime checks</a></li>
     </ul>
   </div>
 </footer>

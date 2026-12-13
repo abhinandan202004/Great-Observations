@@ -28,8 +28,10 @@ from infrawatch_api import (
     query,
     runbooks,
     silences,
+    slos,
     telemetry,
     traces,
+    uptime,
 )
 
 
@@ -76,6 +78,8 @@ def create_app() -> FastAPI:
     app.include_router(drafts.router)
     app.include_router(channels.router)
     app.include_router(silences.router)
+    app.include_router(uptime.router)
+    app.include_router(slos.router)
     app.include_router(dashboards.router)
     app.include_router(oncall.router)
     app.include_router(attachments.router)

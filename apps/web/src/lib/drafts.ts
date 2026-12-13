@@ -3,7 +3,7 @@ import type { Point } from "@/app/chart";
 /** An alert and the metric points frozen when it first fired. */
 export type FiredAlert = {
   rule: string;
-  kind: "threshold" | "anomaly" | "absence" | "log";
+  kind: "threshold" | "anomaly" | "absence" | "log" | "slo";
   metric: string;
   attrs: Record<string, string | number | boolean>; // the series that fired, e.g. its host.name
   comparator: "above" | "below" | "either";
@@ -33,6 +33,11 @@ export function describe(alert: FiredAlert, service: string): string {
   const fired = `The alert "${alert.rule}" fired ${times}.`;
   const last = latest === undefined ? "" : `, latest ${latest}`;
   if (alert.kind === "absence") return `${what} stopped reporting at ${since}. ${fired}`;
+  if (alert.kind === "slo") {
+    // The snapshot holds the burn over the alert's limit, so 1 is the line it fires above.
+    const pace = latest === undefined ? "" : `, latest ${latest.toFixed(1)}× the limit`;
+    return `${service}'s error budget burned faster than allowed from ${since}${pace}. ${fired}`;
+  }
   if (alert.kind === "log") {
     const lines = `more than ${alert.threshold} matching lines`;
     return `${service} logged ${lines} in its window from ${since}${last}. ${fired}`;

@@ -38,6 +38,9 @@ def describe(
         reading = (
             f"{value:g} matching lines in the last {minutes} min (more than {rule.threshold:g})"
         )
+    elif rule.kind == "slo":
+        # The value is the burn over the alert's limit: 1 is the line it fires above.
+        reading = f"the error budget is burning {value:.1f}x faster than the alert allows"
     elif rule.kind == "absence":
         reading = f"no data since {samples[-1][0]:%Y-%m-%d %H:%M} UTC" if samples else "no data"
     elif rule.kind == "anomaly":

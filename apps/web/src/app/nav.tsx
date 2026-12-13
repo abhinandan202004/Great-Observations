@@ -17,6 +17,8 @@ const LINKS = [
   ["/traces", "Traces"],
   ["/services", "Services"],
   ["/service-map", "Service map"],
+  ["/uptime", "Uptime"],
+  ["/slos", "SLOs"],
   ["/login", "Sign in"],
   ["/admin/access-requests", "Access requests"],
   ["/admin/sla", "SLA policy"],

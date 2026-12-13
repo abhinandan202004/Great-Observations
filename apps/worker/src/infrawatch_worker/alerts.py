@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from infrawatch_core.alerting import Comparator, Rule, firing_since, rolling_counts
 from infrawatch_core.anomaly import BASELINE, Direction, anomalous_since
+from infrawatch_core.slo import LONGEST, burn_ratios
 from infrawatch_worker.events import publish
 from infrawatch_worker.hooks import queue_alert
 
@@ -50,6 +51,9 @@ async def evaluate(conn: AsyncConnection, now: datetime) -> int:
             continue
         if rule.kind == "log":
             created += await _log_lines(conn, rule, now)
+            continue
+        if rule.kind == "slo":
+            created += await _budget_burn(conn, rule, now)
             continue
         for series in await _live_series(conn, rule.service_id, rule.metric, now):
             if rule.kind == "anomaly":
@@ -142,6 +146,24 @@ async def _log_lines(conn: AsyncConnection, rule: Row[Any], now: datetime) -> in
     if start is None:
         return 0
     return await _fire(conn, rule, "{}", start, totals)
+
+
+async def _budget_burn(conn: AsyncConnection, rule: Row[Any], now: datetime) -> int:
+    """Fire while the SLO's error budget burns faster than either window pair allows."""
+    current = now.replace(second=0, microsecond=0)
+    since = current - CONTEXT
+    target = await conn.scalar(text("SELECT target FROM slos WHERE id = :id"), {"id": rule.slo_id})
+    rows = await conn.execute(
+        text("SELECT minute, good, total FROM slo_minutes WHERE slo_id = :slo AND minute >= :from"),
+        {"slo": rule.slo_id, "from": since - timedelta(minutes=LONGEST)},
+    )
+    # One point a minute up to the current one, so a quiet stretch reads as no burn, not as data
+    # that stopped.
+    ratios = burn_ratios([tuple(r) for r in rows], float(target), since, current)
+    start = firing_since(Rule(Comparator.ABOVE, 1.0, timedelta(0)), ratios, now, STALE)
+    if start is None:
+        return 0
+    return await _fire(conn, rule, "{}", start, ratios)
 
 
 async def _samples(

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { deleteJson, getJson, postJson, putJson } from "@/lib/api";
 import { type Rule, type RuleBody, RuleForm } from "./rule-form";
@@ -22,6 +23,7 @@ function span(seconds: number): string {
 
 /** What the rule fires on, in words. */
 function condition(rule: Rule): string {
+  if (rule.kind === "slo") return "its error budget burns too fast";
   if (rule.kind === "absence") return `no data for ${span(rule.duration_seconds)}`;
   if (rule.kind === "log") {
     const levels = rule.log_levels.length ? `${rule.log_levels.join(" or ")} ` : "";
@@ -164,6 +166,7 @@ export default function AlertRulesPage() {
                 <tr key={rule.id}>
                   <th scope="row">
                     {rule.name} {rule.auto && <span className="tag">Auto</span>}
+                    {rule.slo_id && <span className="tag">From SLO</span>}
                   </th>
                   <td>
                     {rule.metric} on {rule.service}
@@ -172,32 +175,44 @@ export default function AlertRulesPage() {
                   <td>{rule.severity}</td>
                   <td>{rule.enabled ? "Enabled" : "Disabled"}</td>
                   <td>
-                    <button
-                      type="button"
-                      aria-label={`Edit ${rule.name}`}
-                      onClick={() => setEditing(rule)}
-                    >
-                      Edit
-                    </button>{" "}
-                    <button
-                      type="button"
-                      aria-label={`Delete ${rule.name}`}
-                      onClick={() => {
-                        setDeleting(rule);
-                        confirm.current?.showModal();
-                      }}
-                    >
-                      Delete
-                    </button>{" "}
-                    {rule.kind === "threshold" && (
-                      <button
-                        type="button"
-                        aria-label={`Suggest a threshold for ${rule.name}`}
-                        aria-disabled={busy === rule.id || undefined}
-                        onClick={() => suggest(rule)}
+                    {rule.slo_id ? (
+                      // Its SLO owns it: the API refuses changes made here.
+                      <Link
+                        href={`/slos/${rule.slo_id}`}
+                        aria-label={`Change ${rule.name} on its SLO`}
                       >
-                        Suggest
-                      </button>
+                        Change on its SLO
+                      </Link>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          aria-label={`Edit ${rule.name}`}
+                          onClick={() => setEditing(rule)}
+                        >
+                          Edit
+                        </button>{" "}
+                        <button
+                          type="button"
+                          aria-label={`Delete ${rule.name}`}
+                          onClick={() => {
+                            setDeleting(rule);
+                            confirm.current?.showModal();
+                          }}
+                        >
+                          Delete
+                        </button>{" "}
+                        {rule.kind === "threshold" && (
+                          <button
+                            type="button"
+                            aria-label={`Suggest a threshold for ${rule.name}`}
+                            aria-disabled={busy === rule.id || undefined}
+                            onClick={() => suggest(rule)}
+                          >
+                            Suggest
+                          </button>
+                        )}
+                      </>
                     )}
                   </td>
                 </tr>

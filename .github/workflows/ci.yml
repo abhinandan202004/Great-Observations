@@ -109,15 +109,17 @@ jobs:
           docker compose exec -T api python -m infrawatch_api.seed
           docker compose exec -T api python -m infrawatch_api.seed
 
-      - name: Check seeded rows (teams | roles | services | team leads | alert rules)
+      - name: Check seeded rows (teams | roles | services | team leads | alert rules | uptime checks | SLOs)
         run: |
           counts=$(docker compose exec -T db sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -U postgres -d infrawatch -tAc "
             SELECT (SELECT count(*) FROM teams), (SELECT count(DISTINCT role) FROM user_roles),
                    (SELECT count(*) FROM services), (SELECT count(*) FROM memberships WHERE is_lead),
-                   (SELECT count(*) FROM alert_rules)"')
+                   (SELECT count(*) FROM alert_rules), (SELECT count(*) FROM uptime_checks),
+                   (SELECT count(*) FROM slos)"')
           echo "Seeded: ${counts}"
           # 3 teams: the two seeded, plus Unassigned from migration 0016 for OTel-registered services.
-          test "${counts}" = "3|8|3|2|5"
+          # 8 rules: the five seeded, plus each SLO's budget-burn rule.
+          test "${counts}" = "3|8|3|2|8|2|3"
 
       - name: The audit log is insert-only for the app role and the trigger (G8.4, database layer)
         run: bash scripts/check-audit.sh
@@ -161,6 +163,9 @@ jobs:
       - name: Rules are made in the API, log rules fire, webhooks are signed, silences mute pages (O6b)
         run: bash scripts/check-alerting.sh
 
+      - name: Uptime checks are probed and become metrics; SLOs track their error budget (O7)
+        run: bash scripts/check-uptime-slo.sh
+
       - name: Unacknowledged incidents escalate along the rotation (G4.6)
         run: bash scripts/check-escalation.sh
 
@@ -175,6 +180,9 @@ jobs:
 
       - name: Telemetry arrives and is served to the web app, faults show within 60 s, nothing lost across an outage (G1.1 to G1.6)
         run: bash scripts/check-telemetry.sh
+
+      - name: Every incident, status, assignment, rule, on-call and runbook change was audited with before and after (G8.3)
+        run: bash scripts/check-audit-coverage.sh
 
       - uses: actions/setup-node@v7
         with:
@@ -193,6 +201,16 @@ jobs:
         run: npx playwright test
         env:
           E2E_BASE_URL: http://localhost:3000
+
+      - name: Keep the full loop's recording as the walkthrough (G10.3)
+        uses: actions/upload-artifact@v4
+        with:
+          name: walkthrough
+          path: apps/web/test-results/**/walkthrough-*.webm
+          retention-days: 30
+
+      - name: Report MTTA in drills and duplicate reduction from this run's records (G10.3)
+        run: bash scripts/report-metrics.sh --since '1 day' | tee -a "${GITHUB_STEP_SUMMARY}"
 
       - name: Keep the Playwright report and trace
         if: failure()

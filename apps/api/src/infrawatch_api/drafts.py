@@ -77,6 +77,11 @@ class AlertRuleChange(BaseModel):
 class AlertRule(AlertRuleIn):
     id: UUID
     auto: bool
+    kind: Literal[RuleKind, "slo"] = "threshold"  # type: ignore[assignment]  # listed, not made here
+    slo_id: UUID | None = None  # an SLO's burn rule, changed only on its SLO
+
+
+SLO_OWNED = "This rule belongs to an SLO; change it on the SLO's page."
 
 
 def normalise(rule: AlertRuleIn) -> AlertRuleIn:
@@ -125,7 +130,7 @@ DRAFTS = (
 RULES = (
     "SELECT r.id, r.name, s.name AS service, r.metric, r.kind, r.comparator, r.threshold, "
     "r.duration_seconds, r.severity, r.enabled, r.auto, coalesce(r.log_levels, '{}') AS "
-    "log_levels, r.log_query FROM alert_rules r JOIN services s ON s.id = r.service_id "
+    "log_levels, r.log_query, r.slo_id FROM alert_rules r JOIN services s ON s.id = r.service_id "
     "WHERE r.deleted_at IS NULL"
 )
 ADMIN = Depends(require(Capability.MANAGE_USERS_TEAMS_RULES))
@@ -273,13 +278,15 @@ async def update_rule(
 ) -> AlertRule:
     async with request.app.state.engine.begin() as conn:
         before = await _rule(conn, rule_id, lock=True)
+        if before.kind == "slo":
+            raise HTTPException(status.HTTP_409_CONFLICT, SLO_OWNED)
         changes = body.model_dump(exclude_unset=True)
         if before.auto and changes.get("kind", before.kind) != before.kind:
             raise HTTPException(
                 status.HTTP_422_UNPROCESSABLE_CONTENT, "An automatic rule stays an anomaly rule."
             )
         merged = AlertRuleIn.model_validate(
-            {**before.model_dump(exclude={"id", "auto"}), **changes}
+            {**before.model_dump(exclude={"id", "auto", "slo_id"}), **changes}
         )
         await _save(conn, merged, rule_id)
         after = await _rule(conn, rule_id)
@@ -302,6 +309,8 @@ async def delete_rule(rule_id: UUID, request: Request, actor: Annotated[UUID, AD
     """Retire the rule. Its row stays, because past alerts and incidents name it."""
     async with request.app.state.engine.begin() as conn:
         before = await _rule(conn, rule_id, lock=True)
+        if before.kind == "slo":
+            raise HTTPException(status.HTTP_409_CONFLICT, SLO_OWNED)
         await conn.execute(
             text("UPDATE alert_rules SET deleted_at = now(), enabled = false WHERE id = :id"),
             {"id": rule_id},
@@ -312,7 +321,7 @@ async def delete_rule(rule_id: UUID, request: Request, actor: Annotated[UUID, AD
             action="alert_rule.delete",
             target_type="alert_rule",
             target_id=str(rule_id),
-            detail={"name": before.name, "service": before.service},
+            detail={"from": str(before.model_dump(mode="json", exclude={"id", "auto"}))},
         )
 
 

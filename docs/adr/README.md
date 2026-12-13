@@ -27,6 +27,7 @@ This directory holds one record per significant decision, following the format d
 | [0021](0021-shared-dashboards.md) | Shared dashboards built from explorer queries | Accepted |
 | [0022](0022-traces-and-apm-from-raw-spans.md) | Traces and APM read straight from raw spans | Accepted |
 | [0023](0023-rule-editing-log-rules-silences-and-webhooks.md) | Rule editing, log rules, silences and signed webhooks | Accepted |
+| [0024](0024-slos-and-uptime-checks.md) | SLOs, error budgets and uptime checks | Accepted |
 
 ## Template
 
