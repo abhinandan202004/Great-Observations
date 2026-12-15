@@ -5,6 +5,7 @@ import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 
 import { getJson, postJson } from "@/lib/api";
 import type { Status, Summary } from "@/lib/incidents";
 import { CATEGORIES, type Category, type Runbook, type Version } from "@/lib/runbooks";
+import { match, useSimilar } from "@/lib/similar";
 import { useUserInvalid } from "@/lib/user-invalid";
 
 const TEXT_FIELDS = [
@@ -166,6 +167,8 @@ function RunbookForm(props: {
   useUserInvalid(form);
   const [incidents, setIncidents] = useState<Summary[]>([]);
   const start = props.returned;
+  const suggested = useSimilar(props.incidentId).incidents;
+  const rest = incidents.filter((i) => !suggested.some((s) => s.id === i.id));
 
   useEffect(() => {
     getJson<Summary[]>("/incidents")
@@ -245,8 +248,29 @@ function RunbookForm(props: {
         <legend>
           Similar incidents <span aria-hidden="true">*</span>
         </legend>
-        <p className="status">Tick any that are similar, or say below that none were found.</p>
-        {incidents.map((incident) => (
+        <p className="status">
+          {suggested.length > 0 && "The closest matches come first. "}
+          Tick any that are similar, or say below that none were found.
+        </p>
+        {suggested.map((incident) => (
+          <div key={incident.id}>
+            <input
+              type="checkbox"
+              id={`${id}-similar-${incident.id}`}
+              name="similar"
+              value={incident.id}
+              aria-describedby={`${id}-match-${incident.id}`}
+              defaultChecked={start?.similar_incidents.some((s) => s.id === incident.id)}
+            />
+            <label htmlFor={`${id}-similar-${incident.id}`}>
+              #{incident.number} {incident.title}
+            </label>{" "}
+            <span id={`${id}-match-${incident.id}`} className="status">
+              {match(incident)}
+            </span>
+          </div>
+        ))}
+        {rest.map((incident) => (
           <div key={incident.id}>
             <input
               type="checkbox"
