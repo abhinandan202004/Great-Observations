@@ -18,6 +18,7 @@ import { AlertFigure } from "../../drafts/alert-figure";
 import { Clock } from "../clock";
 import { Attachments } from "./attachments";
 import { RunbookPanel } from "./runbook";
+import { SimilarIncidents } from "./similar";
 
 type Act = (path: string, body: unknown) => Promise<void>;
 
@@ -180,6 +181,8 @@ function Work({
           ))}
         </>
       )}
+
+      <SimilarIncidents incidentId={incident.id} version={version} />
 
       <RunbookPanel incidentId={incident.id} status={incident.status} version={version} />
 

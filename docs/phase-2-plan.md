@@ -102,7 +102,7 @@ All 12 P2 checks are assigned exactly once.
 
 | Milestone | State | Notes |
 |---|---|---|
-| M11 | Implemented (backend) | `embeddings` (pgvector, HNSW, keyed by model) filled by the worker every 5 s from the model baked into its image; `GET /incidents/{id}/similar` lists the five closest resolved or closed incidents by their text or approved runbooks, with score and root cause, to detail roles only; `python -m infrawatch_api.importer` loads past incidents with approved runbooks, one audited transaction per row, refusing duplicates by `ref`. Verified by `scripts/check-ai.sh` in CI (runbooks embedded about 6 s after approval). Web panel and runbook-form picks come in the web PR. |
+| M11 | Implemented | `embeddings` (pgvector, HNSW, keyed by model) filled by the worker every 5 s from the model baked into its image; `GET /incidents/{id}/similar` lists the five closest resolved or closed incidents by their text or approved runbooks, with score and root cause, to detail roles only; `python -m infrawatch_api.importer` loads past incidents with approved runbooks, one audited transaction per row, refusing duplicates by `ref`. Verified by `scripts/check-ai.sh` in CI (runbooks embedded about 6 s after approval). On the incident page, "Similar past incidents" lists them closest first with the match and root cause in words, asking again every 3 s for up to 30 s while a new incident is embedded; the runbook form lists them first among its similar-incident picks. |
 | M12 | Not started | |
 | M13 | Not started | |
 | M14 | Not started | |
