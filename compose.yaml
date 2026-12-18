@@ -133,6 +133,14 @@ services:
       WEB_URL: http://localhost:${WEB_PORT:-3000}
       # Webhook hosts the worker may post to though they resolve privately: test sinks only.
       WEBHOOK_ALLOW_HOSTS: ${WEBHOOK_ALLOW_HOSTS:-}
+      # Root-cause analysis (ADR 0025): rules is offline; claude sends incident data to Anthropic.
+      LLM_PROVIDER: ${LLM_PROVIDER:-rules}
+      LLM_MODEL: ${LLM_MODEL:-claude-opus-5-5}
+      LLM_EFFORT_RCA: ${LLM_EFFORT_RCA:-high}
+      LLM_EFFORT_DRAFT: ${LLM_EFFORT_DRAFT:-medium}
+      LLM_FALLBACKS: ${LLM_FALLBACKS:-default}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-https://api.anthropic.com}
     depends_on:
       migrate:
         condition: service_completed_successfully

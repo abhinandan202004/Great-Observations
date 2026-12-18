@@ -113,11 +113,15 @@ jobs:
         run: |
           counts=$(docker compose exec -T db sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -U postgres -d infrawatch -tAc "
             SELECT (SELECT count(*) FROM teams), (SELECT count(DISTINCT role) FROM user_roles),
-                   (SELECT count(*) FROM services), (SELECT count(*) FROM memberships WHERE is_lead),
+                   (SELECT count(*) FROM services s JOIN teams t ON t.id = s.team_id
+                     WHERE t.name <> \$\$Unassigned\$\$),
+                   (SELECT count(*) FROM memberships WHERE is_lead),
                    (SELECT count(*) FROM alert_rules), (SELECT count(*) FROM uptime_checks),
                    (SELECT count(*) FROM slos)"')
           echo "Seeded: ${counts}"
           # 3 teams: the two seeded, plus Unassigned from migration 0016 for OTel-registered services.
+          # 3 services: the seeded ones. The demo app's traces may already have registered its
+          # "payments" service under Unassigned, depending on timing, so that team is not counted.
           # 8 rules: the five seeded, plus each SLO's budget-burn rule.
           test "${counts}" = "3|8|3|2|8|2|3"
 
@@ -175,7 +179,7 @@ jobs:
       - name: Runbooks gate closure and are reviewed, versioned and searchable (G5.1 to G5.5)
         run: bash scripts/check-runbooks.sh
 
-      - name: Past incidents import, approved runbooks are embedded within 30 s, similar incidents are listed (G5.6, G6.1, G6.9)
+      - name: AI layer, past incidents import, runbooks are embedded within 30 s, similar incidents and ranked causes, shadow mode, feedback, an unreachable model, drafts and stakeholder updates, AI thresholds (G2.5, G5.6, G6.1, G6.2, G6.4, G6.5, G6.6, G6.8, G6.9)
         run: bash scripts/check-ai.sh
 
       - name: Incident pages update live and recover after a dropped connection (G3.9)

@@ -88,7 +88,7 @@ class SearchHit(BaseModel):
     excerpt: str
 
 
-async def _suggested_timeline(conn: AsyncConnection, incident_id: UUID) -> str:
+async def suggested_timeline(conn: AsyncConnection, incident_id: UUID) -> str:
     """The status history and escalations as text, for the writer to start from and edit."""
     rows = await conn.execute(
         text(
@@ -144,7 +144,7 @@ async def get_runbook(incident_id: UUID, request: Request) -> RunbookOut:
         return RunbookOut(
             categories=list(RootCause),
             pending_version=latest if latest and decision is None else None,
-            suggested_timeline=await _suggested_timeline(conn, incident_id),
+            suggested_timeline=await suggested_timeline(conn, incident_id),
             may_close=await runbook_approved(conn, incident_id),
             versions=await _versions(conn, incident_id),
         )

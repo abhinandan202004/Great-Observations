@@ -24,6 +24,7 @@ const LINKS = [
   ["/admin/sla", "SLA policy"],
   ["/admin/alert-rules", "Alert rules"],
   ["/admin/channels", "Chat channels"],
+  ["/admin/ai", "AI suggestions"],
 ] as const;
 
 /** The primary links; the one for the current page, or the section it is in, is marked. */

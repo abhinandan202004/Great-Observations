@@ -51,6 +51,8 @@ export const postJson = <T>(path: string, body: unknown) => call<T>("POST", path
 export const putJson = <T>(path: string, body: unknown) => call<T>("PUT", path, body);
 export const getBlob = async (path: string) => (await request("GET", path)).blob();
 export const deleteJson = async (path: string) => void (await request("DELETE", path));
+export const putNoContent = async (path: string, body: unknown) =>
+  void (await request("PUT", path, body));
 
 /**
  * POST a file as the raw request body, reporting progress as it goes.

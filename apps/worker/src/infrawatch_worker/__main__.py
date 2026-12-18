@@ -15,11 +15,14 @@ from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, create_async_en
 
 from infrawatch_worker import __version__
 from infrawatch_worker.alerts import evaluate
+from infrawatch_worker.drafting import answer_next
 from infrawatch_worker.embeddings import embed_pending, local_model
 from infrawatch_worker.escalation import sweep
 from infrawatch_worker.hooks import deliver as post_pages
 from infrawatch_worker.hooks import http_post
+from infrawatch_worker.llm import provider_from_env
 from infrawatch_worker.mail import deliver, smtp_sender
+from infrawatch_worker.rca import analyse_next
 from infrawatch_worker.slos import record as record_slos
 from infrawatch_worker.uptime import probe_due
 
@@ -62,6 +65,8 @@ async def periodic(engine: AsyncEngine, every: float, job: Job, done: str) -> No
 async def run(database_url: str) -> None:
     engine = create_async_engine(database_url)
     send, sender = smtp_sender(), os.environ.get("MAIL_FROM", "infrawatch@infrawatch.local")
+    provider = provider_from_env(os.environ)  # a bad setting stops the worker at start, loudly
+    log.info("Root-cause provider: %s %s", provider.name, provider.model or "")
     await asyncio.gather(
         periodic(
             engine,
@@ -104,6 +109,18 @@ async def run(database_url: str) -> None:
             float(os.environ.get("EMBED_SECONDS", "5")),
             lambda conn: embed_pending(conn, local_model),
             "incidents and runbooks embedded",
+        ),
+        periodic(
+            engine,
+            float(os.environ.get("RCA_SECONDS", "5")),
+            lambda conn: analyse_next(conn, provider, datetime.now(UTC)),
+            "incidents analysed",
+        ),
+        periodic(
+            engine,
+            float(os.environ.get("DRAFT_SECONDS", "2")),
+            lambda conn: answer_next(conn, provider),
+            "AI requests answered",
         ),
     )
 
