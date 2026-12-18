@@ -84,6 +84,14 @@ GATED = {
     ("GET", "/incidents/{incident_id}/runbook"): Capability.VIEW_INCIDENT_DETAIL,
     ("GET", "/runbooks/search"): Capability.VIEW_INCIDENT_DETAIL,
     ("GET", "/incidents/{incident_id}/similar"): Capability.VIEW_INCIDENT_DETAIL,
+    ("GET", "/incidents/{incident_id}/rca"): Capability.VIEW_INCIDENT_DETAIL,
+    ("PUT", "/incidents/{incident_id}/rca/feedback"): Capability.GIVE_AI_FEEDBACK,
+    ("GET", "/ai-settings"): Capability.MANAGE_USERS_TEAMS_RULES,
+    ("PUT", "/ai-settings"): Capability.MANAGE_USERS_TEAMS_RULES,
+    ("GET", "/incidents/{incident_id}/drafts/{kind}"): Capability.VIEW_INCIDENT_DETAIL,
+    ("GET", "/incidents/{incident_id}/stakeholder-updates"): Capability.VIEW_INCIDENT_STATUS,
+    ("POST", "/alert-rules/{rule_id}/proposals/ai"): Capability.MANAGE_USERS_TEAMS_RULES,
+    ("GET", "/alert-rules/{rule_id}/proposals/ai"): Capability.MANAGE_USERS_TEAMS_RULES,
 }
 # Routes whose answer depends on how the user relates to the incident (caller, team, lead).
 # The scoped rules are unit-tested in packages/core and run live in scripts/check-incidents.sh.
@@ -100,6 +108,9 @@ SCOPED = {
     ("POST", "/incidents/{incident_id}/attachments/file"),
     ("POST", "/incidents/{incident_id}/runbook"),
     ("POST", "/incidents/{incident_id}/runbook/{version}/review"),
+    # A runbook draft follows the runbook's own rule; updates are for Comms or a Commander.
+    ("POST", "/incidents/{incident_id}/drafts/{kind}"),
+    ("POST", "/incidents/{incident_id}/stakeholder-updates"),
 }
 # Routes that check something other than a role: the caller's sign-in, or the ingest key.
 NOT_ROLE_GATED = {

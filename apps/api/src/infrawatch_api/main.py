@@ -13,7 +13,9 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from infrawatch_api import (
     __version__,
     accounts,
+    ai,
     apm,
+    assist,
     attachments,
     auth,
     channels,
@@ -86,6 +88,8 @@ def create_app() -> FastAPI:
     app.include_router(attachments.router)
     app.include_router(runbooks.router)
     app.include_router(similar.router)
+    app.include_router(ai.router)
+    app.include_router(assist.router)
     app.include_router(live.router)
 
     @app.get("/health", tags=["operations"])

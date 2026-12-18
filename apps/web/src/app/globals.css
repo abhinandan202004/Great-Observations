@@ -1290,3 +1290,64 @@ main[data-theme="ops"] td[data-level="warning"] { color: var(--color-warn); }
 tr[data-status="error"] .span-bar {
   background: var(--color-error);
 }
+
+/* ---------- Likely root causes (M12) ---------- */
+.causes {
+  display: grid;
+  gap: var(--space-md);
+  margin: var(--space-md) 0 var(--space-sm);
+  padding: 0;
+  list-style: none;
+}
+
+.causes > li {
+  display: grid;
+  gap: var(--space-sm);
+  margin: 0;
+}
+
+.cause-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2xs) var(--space-md);
+}
+
+.cause-head h3 {
+  margin: 0;
+}
+
+.cause-head .figure {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-2);
+}
+
+.cause-reason {
+  max-inline-size: 70ch;
+}
+
+.evidence {
+  display: grid;
+  gap: var(--space-2xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+
+.evidence code {
+  font-family: var(--font-mono);
+  font-size: inherit;
+  text-transform: uppercase; /* JetBrains Mono's l reads as 1: L1, not l1 */
+  color: var(--color-muted);
+}
+
+.vote {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}

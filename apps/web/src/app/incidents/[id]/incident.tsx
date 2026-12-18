@@ -17,6 +17,7 @@ import {
 import { AlertFigure } from "../../drafts/alert-figure";
 import { Clock } from "../clock";
 import { Attachments } from "./attachments";
+import { RootCauses } from "./rca";
 import { RunbookPanel } from "./runbook";
 import { SimilarIncidents } from "./similar";
 
@@ -183,6 +184,13 @@ function Work({
       )}
 
       <SimilarIncidents incidentId={incident.id} version={version} />
+
+      <RootCauses
+        incidentId={incident.id}
+        service={incident.service}
+        raisedAt={incident.raised_at}
+        version={version}
+      />
 
       <RunbookPanel incidentId={incident.id} status={incident.status} version={version} />
 

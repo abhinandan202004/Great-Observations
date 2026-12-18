@@ -249,6 +249,8 @@ Principles:
 - **Resilient.** If the model is unavailable, the incident workflow continues and the interface says that suggestions are unavailable.
 - **Cold start.** With no history, data comes from a synthetic corpus, live fault injection on the demo application, and an import command for sanitised past incidents.
 
+Built so far: similar past incidents (M11), and ranked root-cause analysis stored for every new incident and shown on the incident page with the evidence each cause cites; Admins see them in shadow mode and switch them on for everyone at `/admin/ai` once the accuracy target is met (M12). `LLM_PROVIDER` in `.env` chooses the provider: `rules` (the default) runs offline; `claude` sends incident text, evidence and log lines to Anthropic and needs `ANTHROPIC_API_KEY`.
+
 ## Repository layout
 
 The layout is described in [ADR 0002](./docs/adr/0002-repository-layout-and-python-workspace.md).

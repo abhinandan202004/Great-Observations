@@ -175,7 +175,7 @@ jobs:
       - name: Runbooks gate closure and are reviewed, versioned and searchable (G5.1 to G5.5)
         run: bash scripts/check-runbooks.sh
 
-      - name: Past incidents import, approved runbooks are embedded within 30 s, similar incidents are listed (G5.6, G6.1, G6.9)
+      - name: AI layer, past incidents import, runbooks are embedded within 30 s, similar incidents and ranked causes, shadow mode, feedback, an unreachable model, drafts and stakeholder updates, AI thresholds (G2.5, G5.6, G6.1, G6.2, G6.4, G6.5, G6.6, G6.8, G6.9)
         run: bash scripts/check-ai.sh
 
       - name: Incident pages update live and recover after a dropped connection (G3.9)

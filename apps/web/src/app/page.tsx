@@ -11,6 +11,7 @@ const TICKETING = [
   ],
   ["/oncall", "On-call", "Who is on shift now, and the rotation."],
   ["/runbooks", "Runbooks", "Search what fixed it last time."],
+  ["/admin/ai", "AI suggestions", "Ranked root causes, and how often they were right."],
 ] as const;
 
 const OBSERVABILITY = [
