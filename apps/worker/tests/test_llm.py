@@ -22,7 +22,8 @@ class Fake:
     """Stands in for AsyncAnthropic: records the request, returns or raises what it is given."""
 
     def __init__(self, response: Any = None, error: Exception | None = None) -> None:
-        self.response, self.error, self.request = response, error, {}
+        self.response, self.error = response, error
+        self.request: dict[str, Any] = {}
         self.beta = SimpleNamespace(messages=self)
 
     async def parse(self, **request: Any) -> Any:

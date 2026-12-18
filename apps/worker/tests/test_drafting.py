@@ -43,7 +43,8 @@ class Fake:
     """Stands in for AsyncAnthropic: records each request and returns what it is given."""
 
     def __init__(self, parsed: Any, stop: str = "end_turn") -> None:
-        self.parsed, self.stop, self.requests = parsed, stop, []
+        self.parsed, self.stop = parsed, stop
+        self.requests: list[dict[str, Any]] = []
         self.beta = SimpleNamespace(messages=self)
 
     async def parse(self, **request: Any) -> Any:
