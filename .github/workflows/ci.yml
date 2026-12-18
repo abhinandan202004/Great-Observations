@@ -113,11 +113,15 @@ jobs:
         run: |
           counts=$(docker compose exec -T db sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -U postgres -d infrawatch -tAc "
             SELECT (SELECT count(*) FROM teams), (SELECT count(DISTINCT role) FROM user_roles),
-                   (SELECT count(*) FROM services), (SELECT count(*) FROM memberships WHERE is_lead),
+                   (SELECT count(*) FROM services s JOIN teams t ON t.id = s.team_id
+                     WHERE t.name <> \$\$Unassigned\$\$),
+                   (SELECT count(*) FROM memberships WHERE is_lead),
                    (SELECT count(*) FROM alert_rules), (SELECT count(*) FROM uptime_checks),
                    (SELECT count(*) FROM slos)"')
           echo "Seeded: ${counts}"
           # 3 teams: the two seeded, plus Unassigned from migration 0016 for OTel-registered services.
+          # 3 services: the seeded ones. The demo app's traces may already have registered its
+          # "payments" service under Unassigned, depending on timing, so that team is not counted.
           # 8 rules: the five seeded, plus each SLO's budget-burn rule.
           test "${counts}" = "3|8|3|2|8|2|3"
 
