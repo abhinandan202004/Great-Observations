@@ -178,6 +178,7 @@ function Work({
       <h2>Description</h2>
       <p className="prose">{incident.description}</p>
       <p className="status">Raised by {incident.caller}</p>
+      {incident.servicenow && <p className="status">ServiceNow record {incident.servicenow}</p>}
 
       {incident.alerts.length > 0 && (
         <>

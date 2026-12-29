@@ -94,6 +94,14 @@ jobs:
           cp .env.example .env
           echo WEBHOOK_ALLOW_HOSTS=hook-sink >> .env
 
+      - name: The production Compose files are valid with a generated environment (ADR 0029)
+        run: |
+          mv .env .env.ci
+          bash deploy/init-env.sh infrawatch.example.org
+          docker compose config --quiet
+          if grep -n local-dev- .env; then exit 1; fi
+          mv -f .env.ci .env
+
       - name: Pull and build images
         run: |
           docker compose pull --ignore-buildable
@@ -184,6 +192,9 @@ jobs:
 
       - name: Services with no recent telemetry, change event or runbook are flagged and their team is emailed once (G6.10)
         run: bash scripts/check-staleness.sh
+
+      - name: Incidents and their status synchronise with a stand-in ServiceNow, through a lost reply and an outage (G7.1 to G7.3)
+        run: bash scripts/check-servicenow.sh
 
       - name: Incident pages update live and recover after a dropped connection (G3.9)
         run: docker compose exec -T api python - < scripts/check-live.py

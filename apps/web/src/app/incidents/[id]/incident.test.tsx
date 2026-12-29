@@ -51,6 +51,7 @@ describe("Incident", () => {
         ...summary,
         description: "5xx on POST /checkout",
         caller: "Demo Production Support",
+        servicenow: "INC0010001",
         teams: [{ ...task, checklist: [] }],
         timeline: [],
         escalations: [
@@ -77,6 +78,7 @@ describe("Incident", () => {
 
     expect(await screen.findByRole("button", { name: "Move to acknowledged" })).toBeDefined();
     expect(screen.getByRole("region", { name: "Payments Platform" })).toBeDefined();
+    expect(screen.getByText("ServiceNow record INC0010001")).toBeDefined();
     const figure = screen.getByRole("figure");
     expect(figure.textContent).toContain('"Checkout error rate high" fired 2 times');
     expect(screen.getByRole("table", { name: /error_rate_percent on checkout, frozen/ })).toBeDefined();

@@ -165,6 +165,7 @@ class EscalationRecord(BaseModel):
 class Detail(Summary):
     description: str
     caller: str
+    servicenow: str | None  # the number of its ServiceNow record, once there is one
     teams: list[TeamTask]
     timeline: list[StatusEvent]
     alerts: list[FiredAlert]
@@ -232,8 +233,9 @@ async def load_detail(conn: AsyncConnection, incident_id: UUID) -> Detail:
     extra = (
         await conn.execute(
             text(
-                "SELECT i.description, u.display_name AS caller FROM incidents i "
-                "JOIN users u ON u.id = i.caller_id WHERE i.id = :id"
+                "SELECT i.description, u.display_name AS caller, l.record_number "
+                "FROM incidents i JOIN users u ON u.id = i.caller_id "
+                "LEFT JOIN servicenow_links l ON l.incident_id = i.id WHERE i.id = :id"
             ),
             {"id": incident_id},
         )
@@ -268,6 +270,7 @@ async def load_detail(conn: AsyncConnection, incident_id: UUID) -> Detail:
         **summary.model_dump(),
         description=extra.description,
         caller=extra.caller,
+        servicenow=extra.record_number,
         teams=[TeamTask(**t._mapping, checklist=checklists[t.team_id]) for t in teams],
         timeline=[StatusEvent.model_validate(r, from_attributes=True) for r in timeline],
         alerts=[
@@ -399,6 +402,14 @@ async def open_incident(
     await conn.execute(
         text("INSERT INTO team_tasks (incident_id, team_id) VALUES (:id, :team)"),
         {"id": incident_id, "team": service.team_id},
+    )
+    # The worker creates the ServiceNow record; while the synchronisation is off, nothing waits.
+    await conn.execute(
+        text(
+            "INSERT INTO servicenow_links (incident_id) "
+            "SELECT CAST(:id AS uuid) FROM servicenow_settings WHERE enabled"
+        ),
+        {"id": incident_id},
     )
     await record(
         conn,

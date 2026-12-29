@@ -1,0 +1,55 @@
+# Production additions for a single Linux server (ADR 0029, docs/deployment.md).
+#
+# deploy/init-env.sh writes a .env that names both files, so plain `docker compose` commands on
+# the server use them together. Caddy is the only service open to the internet; every port
+# published in compose.yaml stays on 127.0.0.1, reachable over SSH only.
+
+x-keep-running: &keep-running
+  restart: unless-stopped
+  logging: &capped-logs
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  caddy:
+    <<: *keep-running
+    image: caddy:2.11.9-alpine
+    environment:
+      SITE_HOST: ${SITE_HOST:?run deploy/init-env.sh first}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data # certificates: losing them means asking for new ones
+    depends_on:
+      web:
+        condition: service_healthy
+
+  api:
+    <<: *keep-running
+    environment:
+      WEB_URL: https://${SITE_HOST}
+
+  worker:
+    <<: *keep-running
+    environment:
+      WEB_URL: https://${SITE_HOST}
+
+  db: *keep-running
+  objectstore: *keep-running
+  mailpit: *keep-running
+  web: *keep-running
+  agent: *keep-running
+  agent-2: *keep-running
+  agent-3: *keep-running
+  demo-app: *keep-running
+
+  migrate:
+    logging: *capped-logs
+
+volumes:
+  caddy-data:

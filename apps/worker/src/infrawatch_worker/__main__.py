@@ -23,6 +23,7 @@ from infrawatch_worker.hooks import http_post
 from infrawatch_worker.llm import provider_from_env
 from infrawatch_worker.mail import deliver, smtp_sender
 from infrawatch_worker.rca import analyse_next
+from infrawatch_worker.servicenow import client_from_env, sync
 from infrawatch_worker.slos import record as record_slos
 from infrawatch_worker.staleness import flag_stale
 from infrawatch_worker.uptime import probe_due
@@ -68,6 +69,7 @@ async def run(database_url: str) -> None:
     send, sender = smtp_sender(), os.environ.get("MAIL_FROM", "infrawatch@infrawatch.local")
     provider = provider_from_env(os.environ)  # a bad setting stops the worker at start, loudly
     log.info("Root-cause provider: %s %s", provider.name, provider.model or "")
+    servicenow = client_from_env(os.environ)
     await asyncio.gather(
         periodic(
             engine,
@@ -128,6 +130,12 @@ async def run(database_url: str) -> None:
             float(os.environ.get("STALENESS_SECONDS", "3600")),
             lambda conn: flag_stale(conn, datetime.now(UTC)),
             "stale-service emails queued",
+        ),
+        periodic(
+            engine,
+            float(os.environ.get("SERVICENOW_SECONDS", "30")),
+            lambda conn: sync(conn, servicenow, datetime.now(UTC)),
+            "incidents synchronised with ServiceNow",
         ),
     )
 

@@ -25,7 +25,7 @@ DUE = (
 )
 
 
-async def _rotations(conn: AsyncConnection) -> tuple[dict[UUID, Rotation], dict[str, str]]:
+async def rotations(conn: AsyncConnection) -> tuple[dict[UUID, Rotation], dict[str, str]]:
     members: dict[UUID, list[str]] = defaultdict(list)
     emails = {}
     for m in await conn.execute(
@@ -36,20 +36,20 @@ async def _rotations(conn: AsyncConnection) -> tuple[dict[UUID, Rotation], dict[
     ):
         members[m.team_id].append(str(m.id))
         emails[str(m.id)] = m.email
-    rotations = {
+    found = {
         r.team_id: Rotation(members[r.team_id], r.handover_local, r.time_zone, r.shift_days)
         for r in await conn.execute(text("SELECT * FROM oncall_rotations"))
     }
-    return rotations, emails
+    return found, emails
 
 
 async def sweep(conn: AsyncConnection, now: datetime) -> int:
     """Make every escalation that is due; return how many were made."""
-    rotations, emails = await _rotations(conn)
+    found, emails = await rotations(conn)
     web = os.environ.get("WEB_URL", "http://localhost:3000")
     made = 0
     for row in (await conn.execute(text(DUE))).all():
-        rotation = rotations.get(row.team_id)
+        rotation = found.get(row.team_id)
         if rotation is None:
             continue
         every = timedelta(minutes=row.escalate_minutes)

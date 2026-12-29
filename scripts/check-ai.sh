@@ -52,6 +52,7 @@ echo "${again}" | grep -q "^0 accepted, 4 rejected.$" || fail "a second import s
 [ "$(echo "${again}" | grep -c "already imported")" = 2 ] || fail "duplicates not reported"
 [ "$(sql "SELECT count(*) FROM audit_log WHERE action = 'incident.import'
   AND detail->>'ref' LIKE 'check-ai-${run}-%'")" = 2 ] || fail "imports were not audited"
+[ "$(code "${as_support[@]}" "${api}/incidents")" = 200 ] || fail "the incidents list fails after an import"
 
 echo "G5.6: approved runbooks are embedded within 30 s"
 for _ in $(seq 60); do

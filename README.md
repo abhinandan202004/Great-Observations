@@ -2,7 +2,7 @@
 
 Unified observability, incident management and enforced post-incident learning in a single application.
 
-> **Project status: Phases 1 and 2 complete (milestones M0 to M15, with the O1 to O7 observability overhaul).** Every capability below marked as built runs from a clean clone with Docker Compose and is checked in CI. ServiceNow synchronisation (Phase 3) is planned and is marked as such. The authoritative requirements are in [`docs/specification.html`](./docs/specification.html), the delivery record is in [`docs/phase-1-plan.md`](./docs/phase-1-plan.md) and [`docs/phase-2-plan.md`](./docs/phase-2-plan.md), and design decisions are recorded in [`docs/adr/`](./docs/adr/).
+> **Project status: Phases 1 and 2 complete (milestones M0 to M15, with the O1 to O7 observability overhaul).** Every capability below marked as built runs from a clean clone with Docker Compose and is checked in CI. Of Phase 3, ServiceNow synchronisation is built and checked against a stand-in, not yet against a real instance, and the deployment files are ready but no public site is running. The authoritative requirements are in [`docs/specification.html`](./docs/specification.html), the delivery record is in [`docs/phase-1-plan.md`](./docs/phase-1-plan.md), [`docs/phase-2-plan.md`](./docs/phase-2-plan.md) and [`docs/phase-3-plan.md`](./docs/phase-3-plan.md), and design decisions are recorded in [`docs/adr/`](./docs/adr/).
 
 ---
 
@@ -129,8 +129,8 @@ Local endpoints:
 - Similar past incidents, ranked root-cause analysis with cited evidence, runbook and stakeholder-update drafts, AI threshold proposals, shadow-mode evaluation and an offline benchmark. See [AI layer](#ai-layer).
 - Services with no recent telemetry, change event or approved runbook are flagged, and their team is emailed.
 
-**Integration** (planned, Phase 3)
-- Two-way ServiceNow synchronisation through the Table API.
+**Integration** (built; tested against a stand-in)
+- Optional two-way ServiceNow synchronisation through the Table API: each new incident gets a record, and status changes travel both ways. ServiceNow can never close an incident that has no approved runbook. Failures are retried and shown to Admins. See [ADR 0028](./docs/adr/0028-servicenow-mapping-and-state-based-sync.md).
 
 ## Architecture
 
@@ -164,6 +164,7 @@ flowchart LR
     WORKER --> MAIL[SMTP\nMailpit locally]
     WORKER --> CHAT[Slack, Teams,\nsigned webhooks]
     WORKER -->|probes| URLS[Monitored URLs]
+    WORKER <-.->|optional| SNOW[ServiceNow\nTable API]
 ```
 
 **Design principles**
@@ -185,7 +186,7 @@ flowchart LR
 | Email (development) | Mailpit |
 | Real-time transport | WebSockets fed by PostgreSQL LISTEN/NOTIFY |
 | Authentication | Local accounts, short-lived JWTs, rotating HttpOnly refresh cookies, role-based access control |
-| Deployment | Docker Compose |
+| Deployment | Docker Compose; Caddy for HTTPS on a server ([guide](./docs/deployment.md)) |
 | Testing | pytest, Vitest, Playwright, and live check scripts against the running stack |
 | CI | GitHub Actions |
 
@@ -271,7 +272,7 @@ infrawatch/
 ├── packages/
 │   └── core/           Pure domain logic: state machine, permissions, SLA, escalation,
 │                       alerting, anomaly detection, SLO burn rates
-├── deploy/             Container images and database initialisation
+├── deploy/             Container images, database initialisation, server setup, backup and restore
 ├── docs/
 │   ├── specification.html
 │   ├── architecture.html
@@ -280,6 +281,7 @@ infrawatch/
 ├── scripts/            Live checks against the running stack, and the figures report
 ├── .github/workflows/  CI pipeline
 ├── compose.yaml
+├── compose.prod.yaml   Additions for a public server
 ├── pyproject.toml      uv workspace and shared Python tool configuration
 ├── uv.lock
 ├── .env.example
@@ -317,7 +319,7 @@ A failing check blocks merging to the main branch. To run the live checks locall
 |---|---|---|
 | **P1** | Incident loop and observability | Complete: environment, telemetry and OTLP, server health, explorer and dashboards, logs, traces and APM, alerting and channels, SLOs and uptime, draft-to-raise flow, lifecycle, attachments, email, on-call and escalation, runbooks with approval and closure rules, RBAC and audit, tests and CI |
 | **P2** | AI layer | Built, as recorded in [`docs/phase-2-plan.md`](./docs/phase-2-plan.md): embeddings and similar incidents, ranked RCA with evidence, runbook and comms drafts, shadow mode, feedback, offline benchmark, staleness job, import path |
-| **P3** | Reach | Planned: ServiceNow synchronisation, cloud deployment |
+| **P3** | Reach | ServiceNow synchronisation and the deployment files are built, as recorded in [`docs/phase-3-plan.md`](./docs/phase-3-plan.md). Outstanding: a run against a real ServiceNow instance, and putting the site online |
 
 ## Acceptance criteria
 
@@ -332,7 +334,7 @@ The project is accepted against 62 pass/fail checks, grouped into eleven gates. 
 | G4 | Attachments, notifications and on-call | 7 | Verified in CI |
 | G5 | Runbooks | 6 | Verified in CI |
 | G6 | AI and root cause analysis | 10 | Verified; G6.3 with the rule-based provider |
-| G7 | ServiceNow synchronisation | 3 | Phase 3 |
+| G7 | ServiceNow synchronisation | 3 | G7.3 verified; G7.1 and G7.2 pass against a stand-in, a real instance is outstanding |
 | G8 | Security and audit | 5 | Verified in CI |
 | G9 | Quality and CI | 4 | Verified in CI |
 | G10 | The demonstration | 3 | Verified; the accuracy figure in G10.3 is the rule-based provider's |

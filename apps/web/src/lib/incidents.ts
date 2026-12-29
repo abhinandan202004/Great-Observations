@@ -45,6 +45,7 @@ export type TeamTask = {
 export type Detail = Summary & {
   description: string;
   caller: string;
+  servicenow: string | null; // its ServiceNow record's number
   teams: TeamTask[];
   timeline: {
     id: number;

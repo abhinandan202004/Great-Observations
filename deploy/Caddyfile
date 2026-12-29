@@ -1,0 +1,7 @@
+# HTTPS certificates are obtained and renewed automatically for SITE_HOST.
+# The web app passes /api, live updates included, on to the API.
+{$SITE_HOST} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy web:3000
+}
