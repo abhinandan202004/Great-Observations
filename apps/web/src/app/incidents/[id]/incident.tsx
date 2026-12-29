@@ -20,6 +20,7 @@ import { Attachments } from "./attachments";
 import { RootCauses } from "./rca";
 import { RunbookPanel } from "./runbook";
 import { SimilarIncidents } from "./similar";
+import { StakeholderUpdates } from "./updates";
 
 type Act = (path: string, body: unknown) => Promise<void>;
 
@@ -78,7 +79,11 @@ export function Incident() {
         Acknowledge: <Clock timer={incident.acknowledge} />; resolve:{" "}
         <Clock timer={incident.resolve} />
       </p>
-      {"teams" in incident && <Work incident={incident} teams={teams} act={act} version={version} />}
+      {"teams" in incident ? (
+        <Work incident={incident} teams={teams} act={act} version={version} />
+      ) : (
+        <StakeholderUpdates incidentId={incident.id} version={version} canWrite={false} />
+      )}
     </main>
   );
 }
@@ -193,6 +198,8 @@ function Work({
       />
 
       <RunbookPanel incidentId={incident.id} status={incident.status} version={version} />
+
+      <StakeholderUpdates incidentId={incident.id} version={version} canWrite />
 
       <Attachments
         incidentId={incident.id}

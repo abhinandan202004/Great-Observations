@@ -31,6 +31,7 @@ GATED = {
     ("GET", "/apm/services"): Capability.VIEW_TELEMETRY,
     ("GET", "/apm/services/{service}"): Capability.VIEW_TELEMETRY,
     ("GET", "/apm/map"): Capability.VIEW_TELEMETRY,
+    ("GET", "/service-flags"): Capability.VIEW_TELEMETRY,
     ("GET", "/hosts"): Capability.VIEW_TELEMETRY,
     ("GET", "/hosts/{name}"): Capability.VIEW_TELEMETRY,
     ("GET", "/host-health"): Capability.VIEW_TELEMETRY,

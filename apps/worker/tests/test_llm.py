@@ -38,7 +38,12 @@ def answer(causes: list[dict[str, Any]], stop: str = "end_turn") -> SimpleNamesp
         stop_reason=stop,
         parsed_output=Ranking.model_validate({"causes": causes}) if stop == "end_turn" else None,
         model="claude-opus-5-5",
-        usage=SimpleNamespace(input_tokens=900, cache_read_input_tokens=700),
+        usage=SimpleNamespace(
+            input_tokens=900,
+            cache_read_input_tokens=700,
+            cache_creation_input_tokens=0,
+            output_tokens=150,
+        ),
     )
 
 

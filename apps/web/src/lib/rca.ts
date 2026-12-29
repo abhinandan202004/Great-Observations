@@ -67,8 +67,8 @@ export function useRca(incidentId: string, version = 0): Asked {
   return rca;
 }
 
-/** "the offline rule-based ranker" or "claude, claude-opus-5-5": who made the suggestion. */
-export function madeBy(rca: Rca): string {
-  if (rca.provider === "rules") return "the offline rule-based ranker";
+/** "the offline rule-based provider" or "claude, claude-opus-5-5": who made the suggestion. */
+export function madeBy(rca: Pick<Rca, "provider" | "model">): string {
+  if (rca.provider === "rules") return "the offline rule-based provider";
   return rca.model ? `${rca.provider}, ${rca.model}` : (rca.provider ?? "an unknown provider");
 }

@@ -122,6 +122,26 @@ it("asks for a proposal, and applies it to the rule only when approved", async (
   expect(sent).toContain("POST /threshold-proposals/p1/approve {}");
 });
 
+it("asks the AI for a threshold, which waits for approval like any other", async () => {
+  const answers: Record<string, unknown> = {
+    "GET /alert-rules": [errors],
+    "GET /threshold-proposals": [],
+    "GET /alerting-settings": { auto_anomaly: false },
+    "POST /alert-rules/r1/proposals/ai": { state: "pending" },
+    "GET /alert-rules/r1/proposals/ai": { state: "ready", output: { threshold: 9.5 } },
+  };
+  answer(answers);
+  render(<AlertRulesPage />);
+
+  const button = await screen.findByRole("button", { name: "Suggest with AI for Checkout error rate high" });
+  answers["GET /threshold-proposals"] = [proposal]; // the worker adds it
+  fireEvent.click(button);
+
+  expect(await screen.findByText(/^The AI proposed 9.5 .* waits for approval below/)).toBeDefined();
+  expect(screen.getByRole("button", { name: "Approve 9.5 for Checkout error rate high" })).toBeDefined();
+  expect(screen.getByText("above 15 for 60 s")).toBeDefined(); // unchanged until approved
+});
+
 it("says why when the API refuses", async () => {
   answer({ "GET /alert-rules": [errors], "GET /alerting-settings": { auto_anomaly: false } });
   render(<AlertRulesPage />);

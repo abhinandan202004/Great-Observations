@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { deleteJson, getJson, postJson, putJson } from "@/lib/api";
+import { askAi } from "@/lib/ask-ai";
 import { type Rule, type RuleBody, RuleForm } from "./rule-form";
 
 type Proposal = {
@@ -114,6 +115,14 @@ export default function AlertRulesPage() {
       return `Proposed ${proposal.threshold} for ${rule.name}. It waits for approval below.`;
     });
 
+  const suggestWithAi = (rule: Rule) =>
+    act(rule.id, async () => {
+      setMessage(`Asking the AI about ${rule.name}…`);
+      const { output } = await askAi<{ threshold: number }>(`/alert-rules/${rule.id}/proposals/ai`);
+      setProposals(await getJson<Proposal[]>("/threshold-proposals"));
+      return `The AI proposed ${output.threshold} for ${rule.name}. It waits for approval below.`;
+    });
+
   const decide = (proposal: Proposal, decision: "approve" | "reject") =>
     act(proposal.id, async () => {
       await postJson(`/threshold-proposals/${proposal.id}/${decision}`, {});
@@ -173,7 +182,7 @@ export default function AlertRulesPage() {
                   </td>
                   <td>{condition(rule)}</td>
                   <td>{rule.severity}</td>
-                  <td>{rule.enabled ? "Enabled" : "Disabled"}</td>
+                  <td style={{ whiteSpace: "nowrap" }}>{rule.enabled ? "Enabled" : "Disabled"}</td>
                   <td>
                     {rule.slo_id ? (
                       // Its SLO owns it: the API refuses changes made here.
@@ -203,14 +212,24 @@ export default function AlertRulesPage() {
                           Delete
                         </button>{" "}
                         {rule.kind === "threshold" && (
-                          <button
-                            type="button"
-                            aria-label={`Suggest a threshold for ${rule.name}`}
-                            aria-disabled={busy === rule.id || undefined}
-                            onClick={() => suggest(rule)}
-                          >
-                            Suggest
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              aria-label={`Suggest a threshold for ${rule.name}`}
+                              aria-disabled={busy === rule.id || undefined}
+                              onClick={() => suggest(rule)}
+                            >
+                              Suggest
+                            </button>{" "}
+                            <button
+                              type="button"
+                              aria-label={`Suggest with AI for ${rule.name}`}
+                              aria-disabled={busy === rule.id || undefined}
+                              onClick={() => suggestWithAi(rule)}
+                            >
+                              Suggest with AI
+                            </button>
+                          </>
                         )}
                       </>
                     )}

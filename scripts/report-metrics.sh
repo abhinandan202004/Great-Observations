@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# G10.3: the figures quoted about InfraWatch, computed from the running stack's own records, never
-# estimated. Drills are fault injections worked through to an incident, by people or by the
+# G10.3: the figures quoted about InfraWatch, computed from the running stack's own records (and the
+# RCA accuracy from the committed benchmark reports), never estimated. Drills are fault injections
+# worked through to an incident, by people or by the
 # Playwright full loop. Read-only.
 #
 #   scripts/report-metrics.sh [--since '30 days']
@@ -47,3 +48,16 @@ if [ "${fired}" -gt 0 ]; then
 else
   echo "- Duplicate reduction: no alerts fired in this window"
 fi
+# The accuracy figure comes from the newest benchmark report per provider (scripts/ai/benchmark.py),
+# not from this stack: the held-out set is replayed, scored, and the report committed.
+reports=$(ls docs/benchmark/*.md 2>/dev/null | sort -r || true)
+if [ -z "${reports}" ]; then
+  echo "- RCA top-3 accuracy: no benchmark report yet (run python scripts/ai/benchmark.py)"
+fi
+seen=" "
+for report in ${reports}; do
+  provider=$(basename "${report}" .md | cut -d- -f4-)
+  case "${seen}" in *" ${provider} "*) continue ;; esac
+  seen+="${provider} "
+  echo "- RCA top-3 accuracy, ${provider}: $(grep -m1 '^| Top-3 accuracy' "${report}" | cut -d'|' -f3 | sed 's/^ *//; s/ *$//') ($(basename "${report}"))"
+done

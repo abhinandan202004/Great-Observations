@@ -24,6 +24,7 @@ from infrawatch_worker.llm import provider_from_env
 from infrawatch_worker.mail import deliver, smtp_sender
 from infrawatch_worker.rca import analyse_next
 from infrawatch_worker.slos import record as record_slos
+from infrawatch_worker.staleness import flag_stale
 from infrawatch_worker.uptime import probe_due
 
 Job = Callable[[AsyncConnection], Awaitable[int]]
@@ -121,6 +122,12 @@ async def run(database_url: str) -> None:
             float(os.environ.get("DRAFT_SECONDS", "2")),
             lambda conn: answer_next(conn, provider),
             "AI requests answered",
+        ),
+        periodic(
+            engine,
+            float(os.environ.get("STALENESS_SECONDS", "3600")),
+            lambda conn: flag_stale(conn, datetime.now(UTC)),
+            "stale-service emails queued",
         ),
     )
 

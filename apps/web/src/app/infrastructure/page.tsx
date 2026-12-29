@@ -12,6 +12,7 @@ import {
   type SortKey,
   sortHosts,
 } from "@/lib/hosts";
+import { ServiceFlags } from "../service-flags";
 import { HealthBadge, Sparkline } from "./parts";
 
 const REFRESH_MS = 10_000;
@@ -130,6 +131,8 @@ export default function InfrastructurePage() {
           </label>
         </div>
       </section>
+
+      <ServiceFlags />
 
       {hosts?.length === 0 && (
         <p>
