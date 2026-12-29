@@ -2,7 +2,7 @@
 
 Unified observability, incident management and enforced post-incident learning in a single application.
 
-> **Project status: Phase 1 complete (milestones M0 to M10, with the O1 to O7 observability overhaul).** Every capability below marked as built runs from a clean clone with Docker Compose and is checked in CI. The AI layer (Phase 2) and ServiceNow synchronisation (Phase 3) are planned and are marked as such. The authoritative requirements are in [`docs/specification.html`](./docs/specification.html), the delivery record is in [`docs/phase-1-plan.md`](./docs/phase-1-plan.md), and design decisions are recorded in [`docs/adr/`](./docs/adr/).
+> **Project status: Phases 1 and 2 complete (milestones M0 to M15, with the O1 to O7 observability overhaul).** Every capability below marked as built runs from a clean clone with Docker Compose and is checked in CI. Of Phase 3, ServiceNow synchronisation is built and checked against a stand-in, not yet against a real instance, and the deployment files are ready but no public site is running. The authoritative requirements are in [`docs/specification.html`](./docs/specification.html), the delivery record is in [`docs/phase-1-plan.md`](./docs/phase-1-plan.md), [`docs/phase-2-plan.md`](./docs/phase-2-plan.md) and [`docs/phase-3-plan.md`](./docs/phase-3-plan.md), and design decisions are recorded in [`docs/adr/`](./docs/adr/).
 
 ---
 
@@ -16,7 +16,7 @@ Unified observability, incident management and enforced post-incident learning i
 6. [Incident lifecycle](#incident-lifecycle)
 7. [Roles](#roles)
 8. [Runbooks and the knowledge base](#runbooks-and-the-knowledge-base)
-9. [AI layer (planned)](#ai-layer-planned)
+9. [AI layer](#ai-layer)
 10. [Repository layout](#repository-layout)
 11. [Testing and continuous integration](#testing-and-continuous-integration)
 12. [Walkthrough and figures](#walkthrough-and-figures)
@@ -125,11 +125,12 @@ Local endpoints:
 - Import of past incidents and their runbooks from sanitised JSON or CSV, reporting each row accepted or rejected:
   `docker compose exec -T api python -m infrawatch_api.importer - --as admin@infrawatch.local < past.json`
 
-**AI** (planned, Phase 2)
-- Ranked root-cause analysis with cited evidence, runbook and communication drafts, shadow-mode evaluation and an offline benchmark. See [AI layer](#ai-layer-planned).
+**AI**
+- Similar past incidents, ranked root-cause analysis with cited evidence, runbook and stakeholder-update drafts, AI threshold proposals, shadow-mode evaluation and an offline benchmark. See [AI layer](#ai-layer).
+- Services with no recent telemetry, change event or approved runbook are flagged, and their team is emailed.
 
-**Integration** (planned, Phase 3)
-- Two-way ServiceNow synchronisation through the Table API.
+**Integration** (built; tested against a stand-in)
+- Optional two-way ServiceNow synchronisation through the Table API: each new incident gets a record, and status changes travel both ways. ServiceNow can never close an incident that has no approved runbook. Failures are retried and shown to Admins. See [ADR 0028](./docs/adr/0028-servicenow-mapping-and-state-based-sync.md).
 
 ## Architecture
 
@@ -163,13 +164,14 @@ flowchart LR
     WORKER --> MAIL[SMTP\nMailpit locally]
     WORKER --> CHAT[Slack, Teams,\nsigned webhooks]
     WORKER -->|probes| URLS[Monitored URLs]
+    WORKER <-.->|optional| SNOW[ServiceNow\nTable API]
 ```
 
 **Design principles**
 
 - **Server-side enforcement.** State transitions, permissions, mandatory fields and closure rules are enforced in the API, never only in the interface.
 - **Nothing pages without a person.** Alerts become drafts; a human decides what reaches a team.
-- **Degrade gracefully.** Failure of the mail provider, a chat channel or (in Phase 2) the LLM does not block the incident workflow; outgoing messages are queued and retried.
+- **Degrade gracefully.** Failure of the mail provider, a chat channel or the LLM does not block the incident workflow; outgoing messages are queued and retried.
 - **Configuration over code.** SMTP target, SLA values, escalation, retention and taxonomy are configuration.
 - **Reproducibility.** One command starts the system from a clean clone; every quoted figure is produced by a script in the repository.
 
@@ -184,7 +186,7 @@ flowchart LR
 | Email (development) | Mailpit |
 | Real-time transport | WebSockets fed by PostgreSQL LISTEN/NOTIFY |
 | Authentication | Local accounts, short-lived JWTs, rotating HttpOnly refresh cookies, role-based access control |
-| Deployment | Docker Compose |
+| Deployment | Docker Compose; Caddy for HTTPS on a server ([guide](./docs/deployment.md)) |
 | Testing | pytest, Vitest, Playwright, and live check scripts against the running stack |
 | CI | GitHub Actions |
 
@@ -235,9 +237,9 @@ The resolver writes the runbook, a team lead or Incident Commander approves it o
 
 Root-cause categories: Code or deploy; Configuration; Capacity or infrastructure; Dependency or third party; Data; Security; Process or human.
 
-## AI layer (planned)
+## AI layer
 
-Phase 2 adds two tiers.
+The layer has two tiers.
 
 1. **Retrieval.** Runbooks and incidents are embedded and stored with pgvector. A new incident retrieves its most similar predecessors.
 2. **Reasoning.** A provider-agnostic LLM interface receives the current evidence and the retrieved runbooks and returns a ranked list of probable root causes, each with a confidence value and the specific supporting evidence.
@@ -249,7 +251,11 @@ Principles:
 - **Resilient.** If the model is unavailable, the incident workflow continues and the interface says that suggestions are unavailable.
 - **Cold start.** With no history, data comes from a synthetic corpus, live fault injection on the demo application, and an import command for sanitised past incidents.
 
-Built so far: similar past incidents (M11), and ranked root-cause analysis stored for every new incident and shown on the incident page with the evidence each cause cites; Admins see them in shadow mode and switch them on for everyone at `/admin/ai` once the accuracy target is met (M12). `LLM_PROVIDER` in `.env` chooses the provider: `rules` (the default) runs offline; `claude` sends incident text, evidence and log lines to Anthropic and needs `ANTHROPIC_API_KEY`.
+Every new incident gets its similar past incidents and a ranked root-cause analysis with the evidence each cause cites; Admins see the analysis in shadow mode and switch it on for everyone at `/admin/ai` once the accuracy target is met. "Draft with AI" fills the runbook and stakeholder-update forms for a person to edit and submit or send, and "Suggest with AI" proposes an alert threshold that waits for an Admin. `LLM_PROVIDER` in `.env` chooses the provider: `rules` (the default) runs offline; `claude` sends incident text, evidence and log lines to Anthropic and needs `ANTHROPIC_API_KEY`.
+
+**Benchmark.** `python scripts/ai/benchmark.py` replays the 40 held-out cases in `bench/heldout.json` through the running stack, each on a fresh service, and writes a report for the configured provider to `docs/benchmark/` (top-1 and top-3 accuracy, per root cause and per case, and the cost for Claude). With `LLM_PROVIDER=claude` it makes one paid API call per case.
+
+The rule-based provider ranked the true cause in its first three in 31 of 40 cases (77.5%, target 70%) and first in 15 of 40 ([report](./docs/benchmark/2026-12-23-rules.md)). These are synthetic cases, not live incidents. The Claude provider is tested against a fake client only and has no accuracy figure yet.
 
 ## Repository layout
 
@@ -266,7 +272,7 @@ infrawatch/
 ├── packages/
 │   └── core/           Pure domain logic: state machine, permissions, SLA, escalation,
 │                       alerting, anomaly detection, SLO burn rates
-├── deploy/             Container images and database initialisation
+├── deploy/             Container images, database initialisation, server setup, backup and restore
 ├── docs/
 │   ├── specification.html
 │   ├── architecture.html
@@ -275,6 +281,7 @@ infrawatch/
 ├── scripts/            Live checks against the running stack, and the figures report
 ├── .github/workflows/  CI pipeline
 ├── compose.yaml
+├── compose.prod.yaml   Additions for a public server
 ├── pyproject.toml      uv workspace and shared Python tool configuration
 ├── uv.lock
 ├── .env.example
@@ -311,8 +318,8 @@ A failing check blocks merging to the main branch. To run the live checks locall
 | Phase | Theme | State |
 |---|---|---|
 | **P1** | Incident loop and observability | Complete: environment, telemetry and OTLP, server health, explorer and dashboards, logs, traces and APM, alerting and channels, SLOs and uptime, draft-to-raise flow, lifecycle, attachments, email, on-call and escalation, runbooks with approval and closure rules, RBAC and audit, tests and CI |
-| **P2** | AI layer | Planned in [`docs/phase-2-plan.md`](./docs/phase-2-plan.md): embeddings and similar incidents, ranked RCA with evidence, runbook and comms drafts, shadow mode, feedback, offline benchmark, staleness job, import path |
-| **P3** | Reach | Planned: ServiceNow synchronisation, cloud deployment |
+| **P2** | AI layer | Built, as recorded in [`docs/phase-2-plan.md`](./docs/phase-2-plan.md): embeddings and similar incidents, ranked RCA with evidence, runbook and comms drafts, shadow mode, feedback, offline benchmark, staleness job, import path |
+| **P3** | Reach | ServiceNow synchronisation and the deployment files are built, as recorded in [`docs/phase-3-plan.md`](./docs/phase-3-plan.md). Outstanding: a run against a real ServiceNow instance, and putting the site online |
 
 ## Acceptance criteria
 
@@ -326,11 +333,11 @@ The project is accepted against 62 pass/fail checks, grouped into eleven gates. 
 | G3 | Incident lifecycle | 9 | Verified in CI |
 | G4 | Attachments, notifications and on-call | 7 | Verified in CI |
 | G5 | Runbooks | 6 | Verified in CI |
-| G6 | AI and root cause analysis | 10 | Phase 2 |
-| G7 | ServiceNow synchronisation | 3 | Phase 3 |
+| G6 | AI and root cause analysis | 10 | Verified; G6.3 with the rule-based provider |
+| G7 | ServiceNow synchronisation | 3 | G7.3 verified; G7.1 and G7.2 pass against a stand-in, a real instance is outstanding |
 | G8 | Security and audit | 5 | Verified in CI |
 | G9 | Quality and CI | 4 | Verified in CI |
-| G10 | The demonstration | 3 | Verified, except the AI accuracy figure in G10.3 (Phase 2) |
+| G10 | The demonstration | 3 | Verified; the accuracy figure in G10.3 is the rule-based provider's |
 
 ## Contributing
 

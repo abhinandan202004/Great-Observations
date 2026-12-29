@@ -222,6 +222,8 @@ footer li { break-inside: avoid; margin-block-end: var(--space-2xs); }
           <tr><td>spans</td><td>Trace spans</td><td>7 days</td></tr>
           <tr><td>embeddings</td><td>A vector per incident and approved runbook, for similar-incident search</td><td>Forever</td></tr>
           <tr><td>predictions, prediction_feedback</td><td>Root-cause suggestions with the evidence they were given (or the error that stopped them), and votes on them</td><td>Forever</td></tr>
+          <tr><td>service_flags</td><td>Services with no recent telemetry, change event or approved runbook, and when each was last seen</td><td>While it applies</td></tr>
+          <tr><td>servicenow_links</td><td>Each synchronised incident’s ServiceNow record, what was last sent and seen, and the last failure</td><td>Forever</td></tr>
           <tr><td>ai_requests, stakeholder_updates</td><td>Drafts and AI threshold proposals people asked for, with what each was written from; stakeholder updates as sent</td><td>Forever</td></tr>
           <tr><td>slo_minutes</td><td>Each SLO’s good and total events per minute</td><td>90 days</td></tr>
           <tr><td>incidents, audit</td><td>Tickets, their events, and every change made</td><td>Forever</td></tr>
@@ -244,6 +246,8 @@ footer li { break-inside: avoid; margin-block-end: var(--space-2xs); }
       <p>Every 15 s the worker checks each rule against the latest data: thresholds, anomalies, series that stopped reporting, matching log lines, and SLO error budgets burning too fast. A breach becomes a draft, one per series, and repeat firings fold into it. A person raises the draft as an incident.</p>
       <p>A firing pages each channel whose minimum severity it meets: Slack, Teams, or a webhook signed with HMAC-SHA256. A silence mutes those pages but keeps the draft. Email and chat posts go through an outbox table that the worker drains every 5 s, so nothing is lost if the mail server or Slack is down. Incidents carry SLA clocks, on-call rotations and escalation.</p>
       <p>Uptime checks are probed on their schedule and written as ordinary samples, <code>uptime_up</code> and <code>uptime_response_ms</code>. Every 30 s the worker copies each SLO’s good and total events per minute into <code>slo_minutes</code>, so an SLO outlives the raw spans behind it.</p>
+      <p>Every hour it flags services with no telemetry for 1 hour, no change event for 30 days or no approved runbook for 90 days, and emails the owning team once when something it used to receive goes stale.</p>
+      <p>When an Admin turns it on, it also keeps new incidents in step with ServiceNow, both ways, every 30 seconds. ServiceNow can resolve or reopen an incident here, but never close one without an approved runbook.</p>
     </div>
   </section>
 

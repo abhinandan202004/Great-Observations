@@ -7,6 +7,9 @@ from fastapi.testclient import TestClient
 
 from infrawatch_api.auth import (
     ACCESS_TTL,
+    FAILURE_WINDOW,
+    MAX_FAILURES,
+    SignInLimit,
     check_password,
     hash_password,
     issue_access_token,
@@ -72,3 +75,24 @@ def test_app_refuses_to_start_with_a_short_secret(monkeypatch: pytest.MonkeyPatc
 
     with pytest.raises(RuntimeError, match="JWT_SECRET"), TestClient(create_app()):
         pass
+
+
+def test_repeated_failures_block_one_email_until_the_window_passes() -> None:
+    limit, now = SignInLimit(), datetime.now(UTC)
+    for _ in range(MAX_FAILURES - 1):
+        limit.failed("a@b.c", now)
+    assert not limit.blocked("a@b.c", now)
+
+    limit.failed("A@B.C", now)
+
+    assert limit.blocked("a@b.c", now)
+    assert not limit.blocked("other@b.c", now)
+    assert not limit.blocked("a@b.c", now + FAILURE_WINDOW)
+
+
+def test_signing_in_clears_the_failures() -> None:
+    limit, now = SignInLimit(), datetime.now(UTC)
+    for _ in range(MAX_FAILURES):
+        limit.failed("a@b.c", now)
+    limit.succeeded("a@b.c")
+    assert not limit.blocked("a@b.c", now)

@@ -410,7 +410,7 @@ Counts: G0 3, G1 6, G2 6, G3 9, G4 7, G5 6, G6 10, G7 3, G8 5, G9 4, G10 3 = **6
 1. **Permission matrix confirmed as written.** Severity may be changed by Production Support, SRE and Incident Commander.
 2. **G6.3 target: top-3 accuracy ≥ 70%** on the held-out set of injected faults; synthetic and live-fault results reported separately. Fixed before any evaluation.
 3. **G9.1 coverage floor: 90% line and branch** on the core modules (state machine, permissions, SLA, escalation), enforced in CI.
-4. ServiceNow field mapping: **deferred to Phase 3** (still open, not needed for Phase 1).
+4. ServiceNow field mapping: **decided on 2026-12-29**, see `docs/adr/0028-servicenow-mapping-and-state-based-sync.md`.
 5. Demo teams: **Payments Platform** (`payments-team@infrawatch.local`) and **Core Infrastructure** (`infra-team@infrawatch.local`).
 6. Collector agent: **Python** (psutil, httpx); 5 s interval; on-disk SQLite buffer of at most 10,000 samples (about 15 min), oldest dropped on overflow with the drop count reported as a metric; exponential backoff 1 s to 60 s with jitter.
 7. WebSocket: per-incident sequence numbers; on reconnect the client sends its last sequence number and the server replays missed events, or instructs a full refetch if the gap exceeds the replay window; bounded send queue of 100 messages per connection, overflow closes with a "resync required" code; heartbeat every 20 s.

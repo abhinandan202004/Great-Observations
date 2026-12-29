@@ -25,10 +25,38 @@ REFRESH_COOKIE = "infrawatch_refresh"
 # A cross-site form cannot send a custom header without a preflight, so this is the CSRF guard.
 CSRF_HEADER = "X-InfraWatch-Request"
 
+MAX_FAILURES = 10
+FAILURE_WINDOW = timedelta(minutes=15)
+
 hasher = PasswordHasher()
 # Checked when the email is unknown, so a wrong email costs the same time as a wrong password.
 DUMMY_HASH = hasher.hash("unused")
 bearer = HTTPBearer(auto_error=False)
+
+
+class SignInLimit:
+    """Refuses an email's sign-ins after ten failures in fifteen minutes, whoever sent them.
+
+    shortcut: counted in this process, so a restart forgets and a second API process would count
+    apart; move it to the database when either matters.
+    """
+
+    def __init__(self) -> None:
+        self._failures: dict[str, list[datetime]] = {}
+
+    def blocked(self, email: str, now: datetime) -> bool:
+        return len(self._recent(email.lower(), now)) >= MAX_FAILURES
+
+    def failed(self, email: str, now: datetime) -> None:
+        if len(self._failures) >= 10_000:  # invented emails must not fill the memory
+            self._failures = {e: t for e in self._failures if (t := self._recent(e, now))}
+        self._failures[email.lower()] = [*self._recent(email.lower(), now), now]
+
+    def succeeded(self, email: str) -> None:
+        self._failures.pop(email.lower(), None)
+
+    def _recent(self, email: str, now: datetime) -> list[datetime]:
+        return [t for t in self._failures.get(email, []) if now - t < FAILURE_WINDOW]
 
 
 class LoginRequest(BaseModel):
@@ -111,6 +139,13 @@ def _require_csrf_header(request: Request) -> None:
 
 @router.post("/auth/login", response_model=TokenResponse)
 async def login(body: LoginRequest, request: Request, response: Response) -> TokenResponse:
+    limit: SignInLimit = request.app.state.sign_in_limit
+    now = datetime.now(UTC)
+    if limit.blocked(body.email, now):
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            "Too many failed sign-ins for this account. Try again in 15 minutes.",
+        )
     engine = request.app.state.engine
     async with engine.begin() as conn:
         row = (
@@ -120,7 +155,9 @@ async def login(body: LoginRequest, request: Request, response: Response) -> Tok
             )
         ).first()
         if row is None or not check_password(row.password_hash, body.password):
+            limit.failed(body.email, now)
             raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong email or password")
+        limit.succeeded(body.email)
         await record(
             conn, actor_id=row.id, action="auth.login", target_type="user", target_id=str(row.id)
         )

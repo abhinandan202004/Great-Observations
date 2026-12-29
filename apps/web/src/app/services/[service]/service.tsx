@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { LatencyHeatmap } from "@/app/apm-charts";
 import { SeriesChart } from "@/app/chart";
+import { ServiceFlags } from "@/app/service-flags";
 import { bounds, TimePicker, useSearch, useWindow } from "@/app/time-picker";
 import { getJson } from "@/lib/api";
 import { apdexWord, bandLabel, perSecond, type ServiceDetail } from "@/lib/apm";
@@ -56,6 +57,7 @@ export function ServiceView() {
       <h1>{service}</h1>
       <TimePicker window={window} update={update} />
       {error && <p role="alert">{error}</p>}
+      <ServiceFlags service={service} />
       {f && detail && (
         <>
           <ul className="stats" aria-label={`${service} over the range`}>

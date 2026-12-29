@@ -224,12 +224,15 @@ class Claude:
         if response.stop_reason == "max_tokens" or parsed is None:
             raise UnavailableError("The model's answer was cut off or could not be read.")
         usage = response.usage
+        # The benchmark adds these up for a run's cost (scripts/ai/benchmark.py): keep the wording.
         log.info(
-            "%s by %s: %s input tokens, %s from cache",
+            "%s by %s: %s input tokens, %s from cache, %s written to cache, %s output tokens",
             what,
             response.model,
             usage.input_tokens,
             usage.cache_read_input_tokens,
+            usage.cache_creation_input_tokens,
+            usage.output_tokens,
         )
         return parsed
 

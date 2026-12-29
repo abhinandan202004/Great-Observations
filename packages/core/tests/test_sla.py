@@ -66,3 +66,9 @@ def test_a_reopen_restarts_the_resolve_clock_from_raised() -> None:
 
     assert resolve.stopped_at is None
     assert resolve.breached
+
+
+def test_an_imported_incident_that_only_closed_stops_the_clock_there() -> None:
+    _, resolve = timers([(T0, S.RAISED), (at(120), S.CLOSED)], P2, at(9000))
+
+    assert (resolve.stopped_at, resolve.breached) == (at(120), False)

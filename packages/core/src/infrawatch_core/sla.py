@@ -42,7 +42,8 @@ def timers(
     acknowledged = next((t for t, s in events if s is Status.ACKNOWLEDGED), None)
     resolved = None
     if events[-1][1] in (Status.RESOLVED, Status.CLOSED):
-        resolved = next(t for t, s in reversed(events) if s is Status.RESOLVED)
+        # An imported incident may know only when it closed.
+        resolved = next((t for t, s in reversed(events) if s is Status.RESOLVED), events[-1][0])
     return (
         _timer(raised, policy.acknowledge, acknowledged, now),
         _timer(raised, policy.resolve, resolved, now),

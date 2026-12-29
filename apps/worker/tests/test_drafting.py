@@ -53,7 +53,12 @@ class Fake:
             stop_reason=self.stop,
             parsed_output=self.parsed,
             model="claude-opus-5-5",
-            usage=SimpleNamespace(input_tokens=500, cache_read_input_tokens=0),
+            usage=SimpleNamespace(
+                input_tokens=500,
+                cache_read_input_tokens=0,
+                cache_creation_input_tokens=0,
+                output_tokens=80,
+            ),
         )
 
 

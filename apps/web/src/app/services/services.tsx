@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ServiceFlags } from "@/app/service-flags";
 import { bounds, TimePicker, useSearch, useWindow } from "@/app/time-picker";
 import { getJson } from "@/lib/api";
 import type { Figures } from "@/lib/apm";
@@ -42,6 +43,7 @@ export function ServicesView() {
           href={(name) => `/services/${encodeURIComponent(name)}${range ? `?${range}` : ""}`}
         />
       )}
+      <ServiceFlags />
     </main>
   );
 }

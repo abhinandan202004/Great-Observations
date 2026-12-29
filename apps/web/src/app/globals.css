@@ -598,9 +598,9 @@ progress {
   overflow-wrap: anywhere;
 }
 
-/* Runbook text grows with what is written, between three and twenty lines; older browsers keep
+/* Runbook and update text grows with what is written, between three and twenty lines; older browsers keep
    a fixed height and scroll, which works just as well. */
-.runbook textarea {
+:is(.runbook, .updates) textarea {
   field-sizing: content;
   inline-size: 100%;
   min-block-size: 3lh;

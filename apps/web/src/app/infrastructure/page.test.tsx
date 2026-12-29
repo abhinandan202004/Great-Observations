@@ -27,8 +27,8 @@ describe("InfrastructurePage", () => {
   it("shows each server's health in words, worst first, and sorts by a column", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        Response.json([
+      vi.fn(async (url: string) =>
+        Response.json(url.endsWith("/service-flags") ? [] : [
           host("web-1", "ok", 20),
           host("db-1", "down"),
           host("web-2", "critical", 97),
@@ -69,8 +69,8 @@ describe("InfrastructurePage", () => {
   it("filters by health and by text", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        Response.json([host("web-1", "ok", 20), host("db-1", "down")]),
+      vi.fn(async (url: string) =>
+        Response.json(url.endsWith("/service-flags") ? [] : [host("web-1", "ok", 20), host("db-1", "down")]),
       ),
     );
 
